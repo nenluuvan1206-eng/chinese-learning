@@ -1,10 +1,58 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Learning AI Pro</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#173b78"><link rel="icon" href="icon-192.png"><style>@media(max-width:650px){header{padding:12px}h1{font-size:19px}nav{position:fixed;top:auto;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #0002}nav button{font-size:12px;padding:8px 3px;min-height:48px}body{padding-bottom:84px}main{padding:9px}.panel{padding:12px}iframe{height:calc(100dvh - 175px)}input,select,textarea{max-width:100%;min-width:0}.row>*{max-width:100%}button{min-height:42px}}</style><style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#f1f5fa;color:#182b45}header{background:#173b78;color:white;padding:20px}h1{margin:0;font-size:24px}nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:white;position:sticky;top:0;z-index:2}button,select,input,textarea{font:inherit}button{background:#2457a7;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer}button:disabled{opacity:.5}nav button.active{background:#16315c}iframe{width:100%;height:calc(100vh - 145px);border:0}main{max-width:1050px;margin:auto;padding:16px}.panel{background:white;border:1px solid #d8dfeb;border-radius:12px;padding:16px;margin-bottom:12px}textarea,input:not([type=checkbox]),select{border:1px solid #bbc9dc;border-radius:8px;padding:9px;max-width:100%}textarea{width:100%;min-height:150px} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.sentence{padding:12px;border-bottom:1px solid #d8dfeb}.sentence.active{background:#e1edff}.zh{font-size:23px;line-height:1.7}.muted{color:#536781;font-size:14px} [hidden]{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;max-height:220px}</style><style>#cityHome{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#071326}#cityHome iframe{display:block;height:100%;width:100%}html:has(#cityHome[open]){overflow:hidden}#backCity{float:right;background:#0e2649;color:#76efdb;margin:0 0 5px 8px}</style><dialog id="cityHome" aria-label="Phố Hoa Ngữ"><iframe title="Bản đồ Phố Hoa Ngữ" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;vi&quot;&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Phố Hoa Ngữ&lt;/title&gt;
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Learning AI Pro</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#173b78"><link rel="icon" href="icon-192.png"><style>@media(max-width:650px){header{padding:12px}h1{font-size:19px}nav{position:fixed;top:auto;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #0002}nav button{font-size:12px;padding:8px 3px;min-height:48px}body{padding-bottom:84px}main{padding:9px}.panel{padding:12px}iframe{height:calc(100dvh - 175px)}input,select,textarea{max-width:100%;min-width:0}.row>*{max-width:100%}button{min-height:42px}}</style><style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#f1f5fa;color:#182b45}header{background:#173b78;color:white;padding:20px}h1{margin:0;font-size:24px}nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:white;position:sticky;top:0;z-index:2}button,select,input,textarea{font:inherit}button{background:#2457a7;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer}button:disabled{opacity:.5}nav button.active{background:#16315c}iframe{width:100%;height:calc(100vh - 145px);border:0}main{max-width:1050px;margin:auto;padding:16px}.panel{background:white;border:1px solid #d8dfeb;border-radius:12px;padding:16px;margin-bottom:12px}textarea,input:not([type=checkbox]),select{border:1px solid #bbc9dc;border-radius:8px;padding:9px;max-width:100%}textarea{width:100%;min-height:150px} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.sentence{padding:12px;border-bottom:1px solid #d8dfeb}.sentence.active{background:#e1edff}.zh{font-size:23px;line-height:1.7}.muted{color:#536781;font-size:14px} [hidden]{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;max-height:220px}</style><style>#cityHome{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#071326}#cityHome iframe{display:block;height:100%;width:100%}html:has(#cityHome[open]){overflow:hidden}#backCity{float:right;background:#0e2649;color:#76efdb;margin:0 0 5px 8px}</style><script>function model3(canvas,angle,unit=-1){
+const g=canvas.getContext('2d'),mini=unit>=0,co=Math.cos(angle),si=Math.sin(angle),tilt=mini?.49:.79,up=Math.sqrt(1-tilt*tilt),dist=mini?420:1260,scale=mini?2.44:.97
+g.setTransform(mini?1:3,0,0,mini?1:3,0,0);g.clearRect(0,0,402,550)
+function P(x,z,h=0){
+z-=mini?0:230
+const u=x*co+z*si,v=z*co-x*si,k=scale*dist/(dist-v*up-h*tilt)
+return [(mini?201:200)+u*k,(mini?257:254)+(v*tilt-h*up)*k,v*up+h*tilt,k]}
+function face(color,pts,shade=0){
+g.beginPath();for(const [x,y] of pts)g.lineTo(x,y);g.closePath();g.fillStyle=color;g.fill()
+if(shade){g.fillStyle='rgba(1,10,33,'+shade+')';g.fill()}}
+function box(a,b,w,d,h,color,y=0){
+let l=a-w/2,r=a+w/2,t=b-d/2,f=b+d/2
+const base=[[l,t],[r,t],[r,f],[l,f]],roof=base.map(([x,z])=>P(x,z,y+h))
+if(h){
+let floor=base.map(([x,z])=>P(x,z,y))
+for(let j=0;j<4;j++){
+const k=(j+1)%4,A=floor[j],B=floor[k],C=roof[k]
+if((B[0]-A[0])*(C[1]-A[1])>(C[0]-A[0])*(B[1]-A[1]))face(color,[A,B,C,roof[j]],[.36,.24,.13,.43][j])
+}}
+face(color,roof)}
+function ball(a,b,h,r,col){
+const [u,v,,k]=P(a,b,h);r*=k
+const grad=g.createRadialGradient(u-r*.3,v-r*.45,0,u,v,r)
+grad.addColorStop(0,col);grad.addColorStop(1,col);g.fillStyle=grad;g.beginPath();g.arc(u,v,r,0,7);g.fill()
+g.fillStyle='#03143338';g.beginPath();g.arc(u,v,r,0,Math.PI);g.fill()}
+function tower(a,b,i){
+const col=['#52ead9','#ff9b86','#ffcb64','#a89aff','#69bbff','#fc90be'][i],n=[2,3,2,3,4,1][i]
+box(a,b,125,82,6,'#425d7e');box(a,b,120,78,2,'#216260',6)
+box(a,b,85,54,5,'#92abc4',8)
+for(let k=0;k<n;k++){
+const y=13+17*k,w=i===3?70-6*k:70
+box(a,b,w,43,17,'#426594',y)
+for(let sign of [-1,1]){
+for(let j=-25;j<=25;j+=10)if(Math.abs(j)<w/2-2)box(a+j,b+22*sign,6,1,10,k===0&&Math.abs(j)<8?'#102440':j%3?col:'#ffda85',y+2)
+for(let j=-14;j<=14;j+=9)box(a+sign*(w/2+.4),b+j,1,5,10,col,y+2)}
+box(a,b,w+5,48,3,col,y+14)}
+const H=13+17*n
+if(i===0||i===2||i===5){for(let j=0;j<6;j++)box(a,b,86-j*11,54-j*7,3,j?'#376097':col,H+j*3)
+if(i===2)ball(a,b,H+21,4,col)}
+else{box(a,b,39,26,6,'#7289ad',H);box(a,b,2,2,16,'#ccdafa',H+6);ball(a,b,H+23,3,col)}
+for(let j=0;j<3;j++)box(a,b+27+j*3,23,4,5-j,'#acc2d5',8)
+for(let sign of [-1,1]){
+let x=a+sign*49
+box(x,b+17,4,4,13,'#84514b',8)
+ball(x,b+17,24,10,'#168d8b');ball(x,b+17,31,7,'#52cda9')
+box(a+sign*21,b+33,2,2,16,'#213554',8);ball(a+sign*21,b+33,25,3,'#ffd671')}}
+if(mini)tower(0,0,unit)
+return {P,box,ball,tower,g}
+}</script><dialog id="cityHome" aria-label="Phố Hoa Ngữ"><iframe title="Bản đồ Phố Hoa Ngữ" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;vi&quot;&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Phố Hoa Ngữ&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
-&lt;/style&gt;
+canvas{touch-action:pan-y}main{width:min(100%,max(300px,calc((100svh - 218px)*.727)))}#hint{margin:7px}body&gt;div button{padding:6px 14px}footer{gap:7px;padding:9px}footer button{padding:9px;font-size:13px}&lt;/style&gt;
 &lt;header&gt;&lt;b&gt;&lt;i&gt;华&lt;/i&gt;　Phố Hoa Ngữ&lt;/b&gt;&lt;div&gt;&lt;span id=level&gt;&lt;/span&gt;&lt;progress id=bar max=30&gt;&lt;/progress&gt;&lt;/div&gt;&lt;/header&gt;
-&lt;p id=hint&gt;Chạm vào một tòa nhà để bắt đầu&lt;/p&gt;
-&lt;main id=map&gt;&lt;canvas width=1200 height=1650&gt;&lt;/canvas&gt;&lt;/main&gt;
+&lt;p id=hint&gt;Kéo ngang để xoay · Chạm để học&lt;/p&gt;
+&lt;div&gt;&lt;button id=left3 aria-label=&quot;Xoay trái&quot;&gt;↶&lt;/button&gt; &lt;button id=reset3&gt;Góc nhìn 3D&lt;/button&gt; &lt;button id=right3 aria-label=&quot;Xoay phải&quot;&gt;↷&lt;/button&gt;&lt;/div&gt;&lt;main id=map&gt;&lt;canvas width=1200 height=1650&gt;&lt;/canvas&gt;&lt;/main&gt;
 &lt;footer&gt;&lt;span id=count&gt;&lt;/span&gt;&lt;button class=go id=next&gt;Học tiếp →&lt;/button&gt;&lt;button onclick=&quot;parent.enterStudy()&quot;&gt;Vào app học →&lt;/button&gt;&lt;/footer&gt;
 &lt;dialog id=card&gt;&lt;small id=place&gt;&lt;/small&gt;&lt;h1 id=word&gt;&lt;/h1&gt;&lt;i id=pin&gt;&lt;/i&gt;&lt;p id=feedback&gt;&lt;/p&gt;&lt;div id=answers&gt;&lt;/div&gt;&lt;button onclick=&quot;card.close()&quot;&gt;Bản đồ&lt;/button&gt;&lt;button class=go id=openApp&gt;&lt;/button&gt;&lt;/dialog&gt;
 
@@ -18,57 +66,54 @@ const data=[
 ['Chợ đêm','v','Ôn tập Excel','#fc90be','便宜|piányi|rẻ','新鲜|xīnxiān|tươi','水果|shuǐguǒ|trái cây']]
 let done={},busy=false,here=-1,idx=0,q=0,x=0,z=495
 try{done=JSON.parse(localStorage.huaCity1||'{}')}catch{}
-const c=document.querySelector('canvas').getContext('2d'),P=(a,b,h=0)=&gt;[200+a+.18*(b-255),49+b*.93-a*.13-h],X=i=&gt;i%2?79:-79,Z=i=&gt;94+174*Math.floor(i/2)
+const cv=document.querySelector('canvas'),c=cv.getContext('2d'),X=i=&gt;i%2?81:-81,Z=i=&gt;94+174*Math.floor(i/2)
 c.scale(3,3)
-function poly(color,...pts){c.fillStyle=color;c.beginPath();pts.forEach(p=&gt;c.lineTo(...P(...p)));c.closePath();c.fill()}
-function box(a,b,w,d,h,color,y=0){
-let l=a-w/2,r=a+w/2,t=b-d/2,f=b+d/2
-poly(color,[l,t,y],[l,f,y],[l,f,y+h],[l,t,y+h]);poly('#020b2488',[l,t,y],[l,f,y],[l,f,y+h],[l,t,y+h])
-poly(color,[l,f,y],[r,f,y],[r,f,y+h],[l,f,y+h]);poly('#06102b44',[l,f,y],[r,f,y],[r,f,y+h],[l,f,y+h])
-poly(color,[l,t,y+h],[r,t,y+h],[r,f,y+h],[l,f,y+h])}
-function dot(a,b,h,r,col,glow=0){c.fillStyle=col;c.shadowBlur=glow;c.shadowColor=col;c.beginPath();c.arc(...P(a,b,h),r,0,7);c.fill();c.shadowBlur=0}
-function scene(){
-c.fillStyle='#071326';c.fillRect(0,0,400,550)
-for(let j=-20;j&lt;600;j+=24)box(0,j,600,.6,0,'#122541')
-for(let j=-270;j&lt;270;j+=24)box(j,250,.6,650,0,'#122541')
-box(0,255,35,600,0,'#263956')
-for(let j=-10;j&lt;560;j+=16)box(0,j,1.5,8,0,'#8295ab')
-for(let b of [94,268,442]){
-box(0,b,520,30,0,'#263956')
-for(let j=-230;j&lt;240;j+=16)if(Math.abs(j)&gt;18)box(j,b,8,1.5,0,'#8295ab')
-for(let j=-10;j&lt;=10;j+=5)box(j,b+21,3,8,0,'#a6bed2')}
-data.forEach(([title,t,label,col],i)=&gt;{
-let a=X(i),b=Z(i)-49,n=[2,2,2,2,4,1][i]
-box(a,b,122,71,6,'#324e68');box(a,b,118,68,2,'#246061',6)
-box(a,b,86,52,5,'#7990ac',8)
-for(let k=0;k&lt;n;k++){
-let h=13+k*16
-box(a,b,72,41,16,'#416092',h)
-for(let j=-29;j&lt;=29;j+=10)box(a+j,b+21,6,1,9,k===0&amp;&amp;Math.abs(j)&lt;9?'#12223c':(j+k+i)%3?col:'#ffde9b',h+2)
-box(a,b,78,45,3,col,h+14)}
-let H=14+n*16
-if(i%2===0&amp;&amp;i!==4){for(let j=0;j&lt;6;j++)box(a,b,88-j*11,52-j*6,3,j?'#27527b':col,H+j*3)}
-else{box(a+14,b,20,15,7,'#7493b2',H);box(a+14,b,2,2,14,'#adc6e1',H+7);dot(a+14,b,H+21,2,col,14)}
-box(a,b+28,22,14,3,'#95acc3',8)
-for(let j of [-49,49]){
-box(a+j,b+10,4,4,16,'#573c48',8)
-dot(a+j,b+10,26,10,'#118081');dot(a+j-2,b+10,31,7,'#46c4a7')
-box(a+j*.45,b+31,2,2,18,'#1b283e',7);dot(a+j*.45,b+31,26,3,'#ffcc73',22)}
-})
-}
 const bg=document.createElement('canvas');bg.width=1200;bg.height=1650
-scene();bg.getContext('2d').drawImage(document.querySelector('canvas'),0,0)
+let angle=.16,P
+function scene(){
+let m=parent.model3(bg,angle),{g,box,tower}=m;P=m.P
+g.fillStyle='#08182f';g.fillRect(0,0,400,550)
+for(let j=-320;j&lt;680;j+=26){box(0,j,780,.8,0,'#132945');box(j,230,.8,850,0,'#132945')}
+box(0,230,39,820,0,'#2b4263')
+for(let j=-80;j&lt;640;j+=16)box(0,j,1.4,8,0,'#95afc7')
+for(let b of [94,268,442]){
+box(0,b,720,30,0,'#2b4263')
+for(let j=-300;j&lt;300;j+=16)if(Math.abs(j)&gt;18)box(j,b,8,1.5,0,'#8295ab')
+for(let j=-10;j&lt;=10;j+=5)box(j,b+21,3,8,0,'#bdcfe5')}
+data.forEach((d,i)=&gt;{
+tower(X(i),Z(i)-55,i)
+let [u,v]=P(X(i),Z(i)+18)
+buttons[i].style.left=Math.min(335,Math.max(65,u))/4+'%'
+buttons[i].style.top=v/5.5+'%'})
+draw()}
 function draw(step=0){
 c.drawImage(bg,0,0,400,550)
-dot(x,z,0,7,'#03091988')
-for(let j of [-1,1])box(x+j*3,z+j*step,4,5,6,'#182442')
-box(x,z,12,8,11,'#ff774c',5);dot(x,z,21,8,'#ffdab1');dot(x,z-2,25,8,'#282039')
-for(let j of [-1,1])dot(x+j*3,z+5,23,1,'#211832')
-dot(x,z,36,3,'#ffdf74',22)}
-draw()
+const [u,v,,k]=P(x,z)
+c.save();c.translate(u,v);c.scale(k,k)
+c.fillStyle='#04112388';c.beginPath();c.ellipse(0,0,10,4,0,0,7);c.fill()
+for(let j of [-1,1]){c.fillStyle='#192541';c.fillRect(j*4-2,-9+j*step,5,9)}
+c.fillStyle='#ff8652';c.fillRect(-7,-19,14,13)
+function circle(u,v,r,col){c.fillStyle=col;c.beginPath();c.arc(u,v,r,0,7);c.fill()}
+circle(0,-25,10,'#252035');circle(0,-22,8,'#ffdaaf')
+for(let j of [-1,1])circle(j*3,-22,1.3,'#19223a')
+circle(0,-39,3,'#ffe699');c.restore()}
 let buttons=data.map((d,i)=&gt;{
-let el=document.createElement('button'),[u,v]=P(X(i),Z(i)+26)
-el.style.cssText='left:'+u/4+'%;top:'+v/5.5+'%;--c:'+d[3];el.onclick=()=&gt;walk(i);map.append(el);return el})
+let el=document.createElement('button');el.style.setProperty('--c',d[3]);el.onclick=()=&gt;walk(i);map.append(el);return el})
+scene()
+function rotate(a){angle=Math.max(-.245,Math.min(.245,a));scene()}
+document.getElementById('left3').onclick=()=&gt;rotate(angle-.14)
+document.getElementById('right3').onclick=()=&gt;rotate(angle+.14)
+document.getElementById('reset3').onclick=()=&gt;rotate(0)
+let start3=null
+cv.onpointerdown=e=&gt;{start3=[e.clientX,angle];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=&gt;{if(start3)rotate(start3[1]+(e.clientX-start3[0])*.004)}
+cv.onpointercancel=()=&gt;start3=null
+cv.onpointerup=e=&gt;{
+if(!start3)return
+let dx=Math.abs(e.clientX-start3[0]);start3=null;if(dx&gt;5)return
+const r=cv.getBoundingClientRect(),u=(e.clientX-r.left)*400/r.width,v=(e.clientY-r.top)*550/r.height
+let best=Infinity,id=-1;data.forEach((d,i)=&gt;{let [a,b,,k]=P(X(i),Z(i)-55,30),delta=Math.hypot(u-a,v-b)/k;if(delta&lt;best){best=delta;id=i}})
+if(best&lt;74)walk(id)}
 function progressUI(){
 let total=Object.keys(done).length
 level.textContent='Cấp '+(1+Math.floor(total/3))+' · '+total*10+' XP';bar.value=total%3*10
@@ -77,9 +122,6 @@ buttons.forEach((el,i)=&gt;{let n=[0,1,2].filter(j=&gt;done[i*3+j]).length;el.te
 if(total===18)next.textContent='Ôn lại ↻'}
 progressUI()
 next.onclick=()=&gt;walk(Math.max(0,data.findIndex((d,i)=&gt;[0,1,2].some(j=&gt;!done[i*3+j]))))
-document.querySelector('canvas').onclick=e=&gt;{
-let r=e.target.getBoundingClientRect(),u=(e.clientX-r.left)*400/r.width,v=(e.clientY-r.top)*550/r.height
-data.forEach((d,i)=&gt;{let [a,b]=P(X(i),Z(i)-49,26);if(Math.abs(u-a)&lt;65&amp;&amp;Math.abs(v-b)&lt;65)walk(i)})}
 async function walk(i){
 if(busy)return;busy=true;hint.textContent='Đang đến '+data[i][0]+'…'
 for(let [a,b] of [[0,z],[0,Z(i)],[X(i),Z(i)]]){
@@ -127,6 +169,10 @@ body>main{padding-top:5px}body>main *{scroll-margin-top:58px}
 <script>
 (()=>{
 const theme=`
+body .district{position:sticky;top:0;z-index:50;margin-top:0;box-shadow:0 5px 14px #030d2099}
+html{scroll-padding-top:145px}
+@media(max-height:550px){html{scroll-padding-top:82px}body .district strong,body .street i,body .street:before{display:none}body .street canvas{height:27px}body .street button{gap:2px}body .district{padding:5px}}
+
 html:root:root{color-scheme:dark;--bg:#08162a;--card:#122640;--ink:#eef6ff;--muted:#b5cce4;--line:#324c6b;--accent:#70e4d4;--accent-ink:#08152a;--soft:#1b3452;--blue:#2763a9;--light:#214469;--ok:#82edb4;--okbg:#124336;--bad:#ff9a9f;--badbg:#562537}
 html body{background:radial-gradient(ellipse at top,#163659,transparent 600px),#08162a;color:#edf6ff}
 body .panel,body .ai-box,body .read-check,body .read-target,body .read-status,body .read-result,body .output,body .sentence{background:#11253e;border-color:#355171;color:#eff6ff;border-radius:15px}
@@ -158,17 +204,25 @@ l:['Học viện ngôn ngữ','Chọn từ','Viết bài','Pinyin','Nghĩa Việ
 r:['Thư viện thành phố','Video','Kho bài','Nhập bài','Đọc bài','Tra từ','Hỏi AI'],
 s:['Nhà lưu trữ','Sổ từ','Lịch sử','Sao lưu','Khôi phục']}
 function style(d,extra=''){const el=d.createElement('style');el.textContent=theme+extra;d.head.append(el)}
-style(document)
+style(document,`
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+body>header,body>nav{flex:none;position:relative;top:auto;bottom:auto;margin:0}
+body>main,body>iframe{flex:1 1 0%;min-height:0;width:100%;height:auto;overflow:auto;overscroll-behavior:contain}
+body>main{padding-top:0;margin:0 auto}
+body>main *{scroll-margin-top:0}
+body>main{scroll-padding-top:145px}
+@media(max-height:550px){body>main{scroll-padding-top:82px}}
+`)
 const art=document.querySelector('#cityHome iframe')
-function paint(){
-const source=art.contentDocument?.querySelector('canvas')
-if(!source)return
-for(const d of [document,...['v','l'].map(k=>document.getElementById(k).contentDocument)]){
-d?.querySelectorAll('.street canvas').forEach(tile=>{
-const j=+tile.dataset.n,a=j%2?79:-79,b=45+174*Math.floor(j/2)
-const u=200+a+.18*(b-255),v=49+b*.93-a*.13
-tile.getContext('2d').drawImage(source,(u-67)*3,(v-79)*3,402,345,0,0,402,345)
-})}}
+function spin(tile,animate){
+const start=performance.now(),id=tile.turn=(tile.turn||0)+1
+function frame(now){
+if(tile.turn!==id)return
+let t=animate?Math.min(1,(now-start)/920):1
+model3(tile,.46+Math.PI*2*t*t*(3-2*t),+tile.dataset.n)
+if(t<1)requestAnimationFrame(frame)}
+frame(start)}
 function build(k,d,host){
 const [title,...labels]=routes[k],box=d.createElement('div')
 box.className='district'
@@ -195,25 +249,25 @@ target?.scrollIntoView({block:'start',behavior:'instant'})
 labels.forEach((name,i)=>{
 const b=d.createElement('button')
 b.type='button';b.innerHTML='<canvas aria-hidden="true" width="402" height="345" data-n="'+((i+['v','l','r','s'].indexOf(k))%6)+'"></canvas>'+name
-b.onclick=()=>jump(i);street.append(b)
+b.onclick=()=>{jump(i);spin(b.firstChild,!matchMedia('(prefers-reduced-motion: reduce)').matches)};street.append(b)
 })
 if(k==='v')d.querySelectorAll('.tabs button').forEach((b,i)=>b.addEventListener('click',()=>select(i+1)))
-select(k==='v'?1:0);paint()
+select(k==='v'?1:0);street.querySelectorAll('canvas').forEach(tile=>spin(tile,false))
 }
-art.addEventListener('load',paint)
+
 for(const k of ['v','l']){
 const f=document.getElementById(k)
 function install(){
 const d=f.contentDocument,host=d?.querySelector(k==='v'?'.wrap':'body')
 if(!host||!d.querySelector('header')||d.querySelector('.district'))return
-style(d,'body header{background:transparent;color:#e5f3ff;padding:8px 12px}body header h1{font-size:18px}body .wrap{padding-top:4px}body .district{width:calc(100% - 12px)}body .word-list{background:#091a30}body .word:hover{background:#203d58}body .ai-box textarea{color:#fff}body header p{font-size:13px}')
+style(d,'body header{background:transparent;color:#e5f3ff;padding:8px 12px}body header h1{font-size:18px}body .wrap{padding-top:0;overflow:visible}body .district{margin-top:0}body .district{width:calc(100% - 12px)}body .word-list{background:#091a30}body .word:hover{background:#203d58}body .ai-box textarea{color:#fff}body header p{font-size:13px}')
 build(k,d,host)
 }
 f.addEventListener('load',install);install()
 }
 for(const k of ['r','s'])build(k,document,document.getElementById(k))
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
-window.scrollTo(0,0)
+window.scrollTo(0,0);document.getElementById(b.dataset.tab).scrollTop=0
 document.getElementById(b.dataset.tab).contentWindow?.scrollTo(0,0)
 }))
 })()
