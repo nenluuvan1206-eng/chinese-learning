@@ -1,2 +1,10 @@
-fastapi>=0.115,<1
-uvicorn>=0.34,<1
+fastapi
+uvicorn
+python-multipart
+faster-whisper
+transformers<5
+torch
+sentencepiece
+pypinyin
+yt-dlp
+av
