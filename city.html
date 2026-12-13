@@ -1,0 +1,102 @@
+<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Phố Hoa Ngữ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
+</style>
+<header><b><i>华</i>　Phố Hoa Ngữ</b><div><span id=level></span><progress id=bar max=30></progress></div></header>
+<p id=hint>Chạm vào một tòa nhà để bắt đầu</p>
+<main id=map><canvas width=1200 height=1650></canvas></main>
+<footer><span id=count></span><button class=go id=next>Học tiếp →</button><a href="index.html">App gốc ↗</a></footer>
+<dialog id=card><small id=place></small><h1 id=word></h1><i id=pin></i><p id=feedback></p><div id=answers></div><button onclick="card.close()">Bản đồ</button><button class=go id=openApp></button></dialog>
+<section hidden id=app><button onclick="app.hidden=true">← Về thành phố</button> <a href=index.html>Mở riêng ↗</a><iframe id=frame title="Học tiếng Trung" allow="microphone; fullscreen"></iframe></section>
+<script>
+const data=[
+['Từ vựng','v','Ôn tập Excel','#52ead9','书店|shūdiàn|hiệu sách','词典|cídiǎn|từ điển','铅笔|qiānbǐ|bút chì'],
+['Luyện nghe','l','Viết, nghe và nói','#ff9b86','音乐|yīnyuè|âm nhạc','声音|shēngyīn|âm thanh','安静|ānjìng|yên tĩnh'],
+['Thư viện','r','Đọc tài liệu','#ffcb64','故事|gùshi|câu chuyện','报纸|bàozhǐ|báo giấy','新闻|xīnwén|tin tức'],
+['Sổ từ','s','Sổ từ và lịch sử','#a89aff','复习|fùxí|ôn tập','练习|liànxí|luyện tập','记得|jìde|nhớ'],
+['Văn phòng','l','Viết, nghe và nói','#69bbff','会议|huìyì|cuộc họp','同事|tóngshì|đồng nghiệp','经理|jīnglǐ|quản lý'],
+['Chợ đêm','v','Ôn tập Excel','#fc90be','便宜|piányi|rẻ','新鲜|xīnxiān|tươi','水果|shuǐguǒ|trái cây']]
+let done={},busy=false,here=-1,idx=0,q=0,x=0,z=495
+try{done=JSON.parse(localStorage.huaCity1||'{}')}catch{}
+const c=document.querySelector('canvas').getContext('2d'),P=(a,b,h=0)=>[200+a+.18*(b-255),49+b*.93-a*.13-h],X=i=>i%2?79:-79,Z=i=>94+174*Math.floor(i/2)
+c.scale(3,3)
+function poly(color,...pts){c.fillStyle=color;c.beginPath();pts.forEach(p=>c.lineTo(...P(...p)));c.closePath();c.fill()}
+function box(a,b,w,d,h,color,y=0){
+let l=a-w/2,r=a+w/2,t=b-d/2,f=b+d/2
+poly(color,[l,t,y],[l,f,y],[l,f,y+h],[l,t,y+h]);poly('#020b2488',[l,t,y],[l,f,y],[l,f,y+h],[l,t,y+h])
+poly(color,[l,f,y],[r,f,y],[r,f,y+h],[l,f,y+h]);poly('#06102b44',[l,f,y],[r,f,y],[r,f,y+h],[l,f,y+h])
+poly(color,[l,t,y+h],[r,t,y+h],[r,f,y+h],[l,f,y+h])}
+function dot(a,b,h,r,col,glow=0){c.fillStyle=col;c.shadowBlur=glow;c.shadowColor=col;c.beginPath();c.arc(...P(a,b,h),r,0,7);c.fill();c.shadowBlur=0}
+function scene(){
+c.fillStyle='#071326';c.fillRect(0,0,400,550)
+for(let j=-20;j<600;j+=24)box(0,j,600,.6,0,'#122541')
+for(let j=-270;j<270;j+=24)box(j,250,.6,650,0,'#122541')
+box(0,255,35,600,0,'#263956')
+for(let j=-10;j<560;j+=16)box(0,j,1.5,8,0,'#8295ab')
+for(let b of [94,268,442]){
+box(0,b,520,30,0,'#263956')
+for(let j=-230;j<240;j+=16)if(Math.abs(j)>18)box(j,b,8,1.5,0,'#8295ab')
+for(let j=-10;j<=10;j+=5)box(j,b+21,3,8,0,'#a6bed2')}
+data.forEach(([title,t,label,col],i)=>{
+let a=X(i),b=Z(i)-49,n=[2,2,2,2,4,1][i]
+box(a,b,122,71,6,'#324e68');box(a,b,118,68,2,'#246061',6)
+box(a,b,86,52,5,'#7990ac',8)
+for(let k=0;k<n;k++){
+let h=13+k*16
+box(a,b,72,41,16,'#416092',h)
+for(let j=-29;j<=29;j+=10)box(a+j,b+21,6,1,9,k===0&&Math.abs(j)<9?'#12223c':(j+k+i)%3?col:'#ffde9b',h+2)
+box(a,b,78,45,3,col,h+14)}
+let H=14+n*16
+if(i%2===0&&i!==4){for(let j=0;j<6;j++)box(a,b,88-j*11,52-j*6,3,j?'#27527b':col,H+j*3)}
+else{box(a+14,b,20,15,7,'#7493b2',H);box(a+14,b,2,2,14,'#adc6e1',H+7);dot(a+14,b,H+21,2,col,14)}
+box(a,b+28,22,14,3,'#95acc3',8)
+for(let j of [-49,49]){
+box(a+j,b+10,4,4,16,'#573c48',8)
+dot(a+j,b+10,26,10,'#118081');dot(a+j-2,b+10,31,7,'#46c4a7')
+box(a+j*.45,b+31,2,2,18,'#1b283e',7);dot(a+j*.45,b+31,26,3,'#ffcc73',22)}
+})
+}
+const bg=document.createElement('canvas');bg.width=1200;bg.height=1650
+scene();bg.getContext('2d').drawImage(document.querySelector('canvas'),0,0)
+function draw(step=0){
+c.drawImage(bg,0,0,400,550)
+dot(x,z,0,7,'#03091988')
+for(let j of [-1,1])box(x+j*3,z+j*step,4,5,6,'#182442')
+box(x,z,12,8,11,'#ff774c',5);dot(x,z,21,8,'#ffdab1');dot(x,z-2,25,8,'#282039')
+for(let j of [-1,1])dot(x+j*3,z+5,23,1,'#211832')
+dot(x,z,36,3,'#ffdf74',22)}
+draw()
+let buttons=data.map((d,i)=>{
+let el=document.createElement('button'),[u,v]=P(X(i),Z(i)+26)
+el.style.cssText='left:'+u/4+'%;top:'+v/5.5+'%;--c:'+d[3];el.onclick=()=>walk(i);map.append(el);return el})
+function progressUI(){
+let total=Object.keys(done).length
+level.textContent='Cấp '+(1+Math.floor(total/3))+' · '+total*10+' XP';bar.value=total%3*10
+count.textContent=total+'/18 từ đã thuộc'
+buttons.forEach((el,i)=>{let n=[0,1,2].filter(j=>done[i*3+j]).length;el.textContent=data[i][0]+' '+(n===3?'✓':n+'/3')})
+if(total===18)next.textContent='Ôn lại ↻'}
+progressUI()
+next.onclick=()=>walk(Math.max(0,data.findIndex((d,i)=>[0,1,2].some(j=>!done[i*3+j]))))
+document.querySelector('canvas').onclick=e=>{
+let r=e.target.getBoundingClientRect(),u=(e.clientX-r.left)*400/r.width,v=(e.clientY-r.top)*550/r.height
+data.forEach((d,i)=>{let [a,b]=P(X(i),Z(i)-49,26);if(Math.abs(u-a)<65&&Math.abs(v-b)<65)walk(i)})}
+async function walk(i){
+if(busy)return;busy=true;hint.textContent='Đang đến '+data[i][0]+'…'
+for(let [a,b] of [[0,z],[0,Z(i)],[X(i),Z(i)]]){
+let A=x,B=z,start=performance.now(),ms=Math.max(1,Math.hypot(a-x,b-z)*2.8)
+await new Promise(resolve=>{function tick(now){let t=Math.min(1,(now-start)/ms);x=A+(a-A)*t;z=B+(b-B)*t;draw(3*Math.sin(now/48));if(t<1)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)})}
+draw();busy=false;idx=i;hint.textContent='Bạn đang ở '+data[i][0];q=Math.max(0,[0,1,2].findIndex(j=>!done[i*3+j]));quiz();card.showModal()}
+function quiz(){
+let d=data[idx],items=d.slice(4).map(v=>v.split('|'))
+place.textContent=d[0]+' · HSK 3 · '+(q+1)+'/3';word.textContent=items[q][0];pin.textContent=items[q][1];feedback.textContent='Chọn nghĩa tiếng Việt';answers.replaceChildren();openApp.textContent=d[2]+' ↗'
+if('speechSynthesis' in window){let b=document.createElement('button');b.textContent='▶ Nghe tiếng Trung';b.onclick=()=>{let u=new SpeechSynthesisUtterance(word.textContent);u.lang='zh-CN';u.onerror=()=>feedback.textContent='Máy chưa phát được giọng Trung';speechSynthesis.speak(u)};answers.append(b)}
+for(let j of [0,1,2].sort(()=>Math.random()-.5)){
+let b=document.createElement('button');b.textContent=items[j][2];answers.append(b);b.onclick=()=>{
+if(j!==q){b.disabled=true;b.style.opacity=.45;feedback.textContent='Thử lại nhé';return}
+let key=idx*3+q;feedback.textContent='Đúng rồi! '+items[q][2]+(done[key]?'':' · +10 XP');done[key]=1;try{localStorage.huaCity1=JSON.stringify(done)}catch{feedback.textContent+=' · Chỉ lưu trong phiên này'}
+progressUI();answers.replaceChildren();let k=[0,1,2].find(j=>!done[idx*3+j]);let more=document.createElement('button');more.textContent=k===undefined?'Hoàn thành ✓':'Từ tiếp theo →';more.onclick=()=>{if(k===undefined)card.close();else{q=k;quiz()}};answers.append(more)}}
+}
+function selectTab(){frame.contentDocument?.querySelector('nav [data-tab="'+data[idx][1]+'"]')?.click()}
+frame.onload=selectTab
+openApp.onclick=()=>{card.close();app.hidden=false;if(!frame.hasAttribute('src'))frame.src='index.html';else selectTab()}
+</script></html>
