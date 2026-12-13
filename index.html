@@ -49,7 +49,8 @@ return {P,box,ball,tower,g}
 }</script><dialog id="cityHome" aria-label="Phố Hoa Ngữ"><iframe title="Bản đồ Phố Hoa Ngữ" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;vi&quot;&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Phố Hoa Ngữ&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
-canvas{touch-action:pan-y}main{width:min(100%,max(300px,calc((100svh - 218px)*.727)))}#hint{margin:7px}body&gt;div button{padding:6px 14px}footer{gap:7px;padding:9px}footer button{padding:9px;font-size:13px}&lt;/style&gt;
+canvas{touch-action:pan-y}main{width:min(100%,max(300px,calc((100svh - 218px)*.727)))}#hint{margin:7px}body&gt;div button{padding:6px 14px}footer{gap:7px;padding:9px}footer button{padding:9px;font-size:13px}@media(max-width:720px){header b{font-size:16px}body{font-size:13px}header{padding:8px 4%}footer button,#answers button{font-size:13px}main button{font-size:12px}dialog h1{font-size:26px}}
+&lt;/style&gt;
 &lt;header&gt;&lt;b&gt;&lt;img src=pho-192.png width=34 height=34 style=&quot;vertical-align:middle;border-radius:9px;margin-right:6px&quot; alt=&quot;&quot;&gt;Phố Hoa Ngữ&lt;/b&gt;&lt;div&gt;&lt;span id=level&gt;&lt;/span&gt;&lt;progress id=bar max=30&gt;&lt;/progress&gt;&lt;/div&gt;&lt;/header&gt;
 &lt;p id=hint&gt;Kéo ngang để xoay · Chạm để học&lt;/p&gt;
 &lt;div&gt;&lt;button id=left3 aria-label=&quot;Xoay trái&quot;&gt;↶&lt;/button&gt; &lt;button id=reset3&gt;Góc nhìn 3D&lt;/button&gt; &lt;button id=right3 aria-label=&quot;Xoay phải&quot;&gt;↷&lt;/button&gt;&lt;/div&gt;&lt;main id=map&gt;&lt;canvas width=1200 height=1650&gt;&lt;/canvas&gt;&lt;/main&gt;
@@ -249,6 +250,49 @@ body .laneScroll .street i{top:49px}
 #p-list tr.longWord td.h{grid-column:1/3}
 #p-list tr.longWord td.p{grid-column:1/3;grid-row:2}
 #p-list tr.longWord td:nth-child(3){grid-row:3}
+}
+
+#topics .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:9px}
+#topics .topicPair{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;min-width:0;padding:9px 10px 4px;border-radius:15px;border:1px solid #324e70;background:linear-gradient(125deg,#1c395a,#112a48)}
+#topics .topicPair:has(input:checked){border-color:#3b888b}
+#topics .chip{position:relative;display:flex;flex-direction:column;align-items:start;gap:4px;white-space:normal;overflow-wrap:anywhere;background:none;border:0;border-radius:0;color:#edf6ff;padding:0;line-height:1.34;font-size:13px;font-weight:600;flex:1;cursor:pointer}
+#topics .chip input{width:17px;height:17px;margin:0 0 3px;accent-color:#65dfcd}
+#topics .chip .n{position:absolute;top:0;right:0;font-size:11px;color:#bee1f7;background:transparent;padding:0}
+#topics .chip .n:after{content:" từ"}
+#topics .topicGo{width:100%;padding:6px 0;margin:0;border:0;border-top:1px solid #35526b;border-radius:0;background:none;font-size:12px;text-align:left;min-height:33px}
+#topics .sn{font-size:14px;color:#ffda97;margin:5px 0 9px}
+@media(max-width:720px){
+html body{font-size:14px;line-height:1.45}
+body>header{padding:4px 9px}body>header h1{font-size:14px}
+body #backCity,body #pwaInstall{font-size:12px;padding:6px 8px;min-height:36px}
+body>nav{padding:3px 5px}body>nav button{font-size:12px;min-height:36px;padding:6px 2px}
+body .district{padding:6px 4px 5px;margin-bottom:8px}
+body .district strong{font-size:14px;padding-bottom:1px}
+body .district small{font-size:11px}
+body .laneScroll .street button{font-size:11px!important}
+body .pageHeading{font-size:12px;gap:6px;margin:6px 0}
+body .cityLink,body .btn,body .panel button{font-size:13px;padding:7px 10px}
+body main .panel,body .qcard{padding:12px}
+body .panel h2,body main h2,body .pairGame h2{font-size:16px;margin:0 0 9px}
+body .panel h3,body .panel summary{font-size:14px}
+body .panel label,body .panel p,body .panel .meaning,body .pinyin,body .example,body .sentence .vi,body .sentence .py{font-size:13px}
+body .sentence .vi,body .sentence .py{color:#bed8ed}
+body .word{padding:6px 5px}body .word b{font-size:15px}
+body .read-target,body .sentence .zh,body .example .ex-zh{font-size:18px}
+body .flash{min-height:210px;padding:25px 14px}
+body .flash .big{font-size:clamp(27px,7.4vw,36px)}
+body .flash .big.vi{font-size:19px}
+body .flash .py,body .flash .mean{font-size:16px;margin-top:6px}
+body #p-list td.h{font-size:19px}
+body #p-list td.p,body #p-list td:nth-child(3){font-size:13px}
+body #p-list tbody tr:not(.group-row):has(td.h){padding:7px 10px;gap:2px 8px}
+body #filters .panel-body{padding:0 8px 8px}
+body #filters summary{padding:10px;font-size:13px}
+body #topics .chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body #topics .topicPair .chip{font-size:13px}
+body #topics .topicGo{font-size:12px;padding:6px 0}
+body #filters .row{flex-wrap:wrap}
+body .pairs button{font-size:13px}body .pairs>div:first-child button{font-size:18px}
 }
 
 `
