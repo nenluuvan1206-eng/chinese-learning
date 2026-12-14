@@ -1,0 +1,41 @@
+name: Publish Phố Hoa Ngữ 1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-pho-11.yml']
+permissions: {}
+concurrency: pho-preview-11-release
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish the verified Android and Windows builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/16782536277/zip" > package.zip
+          echo "37c832d898157764abdac1d4b0fd4f30e1935aa5311b11b900b1aa0cfa773067  package.zip" | sha256sum -c -
+          unzip -j package.zip PhoHoaNgu.apk PhoHoaNgu.exe
+          echo "ecb8bc28abfb759e8c43186ef8a49ba7957199637c2a1e6d2995d31c760011c5  PhoHoaNgu.apk" > hashes
+          echo "2660a630ec237835e50b9cab428ec6f148af49a81d8fa02fc53be02b4527d35e  PhoHoaNgu.exe" >> hashes
+          sha256sum -c hashes
+          if ! gh release view v1.1 >/dev/null 2>&1; then
+            gh release create v1.1 PhoHoaNgu.apk PhoHoaNgu.exe --target 313987ea3682ab7d42e36a4af97cf7dbcbdb1e14 --title 'Phố Hoa Ngữ 1.1' --prerelease --notes 'Bản thử nghiệm cho Android 11 trở lên và Windows x64 có WebView2. Bản Android 1.1 cài song song với bản thử cũ. Sao lưu dữ liệu trước khi gỡ bản cũ.'
+          fi
+          gh release view v1.1 --json url,assets --jq '.url, .assets[].url'
+      - name: Check both public downloads without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          for f in PhoHoaNgu.apk PhoHoaNgu.exe; do
+            curl -q -fsSL --retry 5 --retry-all-errors --retry-delay 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.1/$f" -o "$f"
+          done
+          sha256sum -c ../hashes
