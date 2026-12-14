@@ -1,0 +1,66 @@
+name: Render Mandarin vocabulary
+on:
+  push:
+    paths: ['.github/workflows/mandarin-pack.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate local MP3 clips
+        run: |
+          pip install sherpa-onnx==1.12.20 numpy lameenc
+          curl -fLsS --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-melo-tts-zh_en.tar.bz2 -o /tmp/tts.tar.bz2
+          tar xjf /tmp/tts.tar.bz2
+          python -u - <<'PY'
+          import sherpa_onnx as so,json,pathlib,numpy as np,lameenc,re
+          p=pathlib.Path('vits-melo-tts-zh_en')
+          s=pathlib.Path('index.html').read_text()
+          data=json.JSONDecoder().raw_decode(s.split('const originals=',1)[1])[0][0]
+          rows=json.JSONDecoder().raw_decode(data.split('const EMBEDDED = ',1)[1])[0]
+          words=list(dict.fromkeys(row[0].split('/')[0].strip() for g in rows for row in g[2]))
+          v=so.OfflineTtsVitsModelConfig(model=str(p/'model.onnx'),lexicon=str(p/'lexicon.txt'),tokens=str(p/'tokens.txt'))
+          t=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(vits=v,num_threads=2)))
+          idx={}
+          folder=pathlib.Path('mandarin-v1')
+          folder.mkdir(exist_ok=True)
+          with (folder/'words.bin').open('wb') as f:
+              for i,w in enumerate(words):
+                  if i%100==0:print(i,len(words))
+                  if not re.search('[一-鿿]',w) or len(w)>90:continue
+                  try:
+                      a=t.generate(w,sid=0,speed=0.88)
+                      x=np.asarray(a.samples,dtype=np.float32)
+                      if len(x)<a.sample_rate*.18 or np.max(abs(x))<.015:continue
+                      e=lameenc.Encoder()
+                      e.set_in_sample_rate(a.sample_rate)
+                      e.set_channels(1)
+                      e.set_bit_rate(48)
+                      e.set_quality(3)
+                      b=e.encode((np.clip(x,-1,1)*30000).astype('int16').tobytes())+e.flush()
+                      idx[w]=[f.tell(),len(b)]
+                      f.write(b)
+                  except Exception as err:print(i,str(err)[:80])
+          assert len(idx)>len(words)*.7
+          (folder/'index.json').write_text(json.dumps(idx,ensure_ascii=False))
+          PY
+      - name: Publish speech assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add mandarin-v1/words.bin mandarin-v1/index.json
+          git commit -m "Add offline Mandarin audio for embedded vocabulary" || exit 0
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main
