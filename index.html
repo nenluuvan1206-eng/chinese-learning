@@ -747,4 +747,10 @@ get('newOpenLink').addEventListener('click',closeFilm)
 get('newVideoFile').addEventListener('change',closeFilm)
 new MutationObserver(()=>{if(get('r').hidden||box.closest('.panel').classList.contains('offPage')||get('cityHome').open)v.pause()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','class','open']})
 })()
-</script></html>
+</script><script>(()=>{const frame=document.querySelector('#cityHome iframe');
+function setup(){const d=frame.contentDocument,reset=d?.getElementById('reset3');if(!reset||d.getElementById('fullCity')||!document.fullscreenEnabled||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)return;
+const btn=d.createElement('button');btn.id='fullCity';btn.style.cssText='padding:10px 7px;font-size:12px;margin-left:4px';
+const sync=()=>btn.textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình';
+sync();reset.parentNode.append(btn);document.addEventListener('fullscreenchange',sync);
+btn.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{alert('Hãy mở ứng dụng từ biểu tượng trên màn hình chính để ẩn thanh trình duyệt.')}}}
+frame.addEventListener('load',setup);setup()})()</script></html>
