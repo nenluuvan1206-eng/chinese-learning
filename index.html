@@ -2404,10 +2404,10 @@ function inference(){
  if(e.status==='progress'&&e.file.endsWith('.onnx'))postMessage({status:'Tải AI · '+Math.round(e.loaded/1e6)+' / 512 MB'})
  }})
  }
- async function ask(prompt,n,lang=false){
- const input='<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n'+prompt.replace(/<\|/g,'')+'<|im_end|>\n<|im_start|>assistant\n'
+ async function ask(prompt,n,lang=false,prefix=''){
+ const input='<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n'+prompt.replace(/<\|/g,'')+'<|im_end|>\n<|im_start|>assistant\n'+prefix
  const out=await pipe(input,{max_new_tokens:n,return_full_text:false,do_sample:!lang,...(lang?{}:{temperature:0.45,top_p:0.88}),repetition_penalty:1.04})
- return out[0].generated_text.trim()
+ return prefix+out[0].generated_text.trim()
  }
  const split=t=>(t.match(/[^。！？!?；;]+[。！？!?；;]?/g)||[]).map(x=>x.trim()).filter(Boolean)
  let lines
@@ -2429,7 +2429,10 @@ function inference(){
  const task=example?'用“'+terms[0]+'”造两个简短的日常例句，每句必须包含“'+terms[0]+'”。':'围绕“'+terms.join('、')+'”写一段四句话的中文短文。第一句必须包含“'+terms[0]+'”。用简单的中文，第一人称。'
  const collect=raw=>split(raw.replace(/^\s*(?:\d+[.、)]\s*|[-*]\s*)/gm,'').replace(/\n/g,'')).filter(x=>/[\u3400-\u9fff]/.test(x)&&/[。！？!?]$/.test(x)&&!/(好的，|以下是|例句|XXX|翻译成)/.test(x)&&(!example||x.includes(terms[0])))
  lines=collect(await ask((topic?'越南语主题：'+topic+'。':words[0]?.vi?'越南语词义：'+words[0].vi+'。':'')+task+'只输出正文。',example?84:150))
- if(!lines.some(x=>terms.some(t=>x.includes(t))))lines=collect(await ask('请用“'+terms.join('、')+'”'+(example?'造一个句子。':'写四句连贯的中文。')+'直接输出正文。',115))
+ if(!lines.some(x=>terms.some(t=>x.includes(t)))){
+ const start=terms[0]
+ lines=collect(await ask('请续写下面的中文'+(example?'句子':'段落')+'，内容自然，简短。开头是：'+start,example?50:120,false,start)).filter(x=>x.length>start.length+2)
+ }
  lines=[...new Set(lines)].slice(0,example?3:5)
  if(!lines.some(x=>terms.some(t=>x.includes(t))))lines=[]
  if(!lines.length)return postMessage({error:'AI chưa tạo được câu phù hợp. Hãy thử lại.'})
@@ -2460,15 +2463,15 @@ window.phoDeviceAI=(input,report)=>new Promise((resolve,reject)=>{
  stop.textContent='Dừng AI';stop.style.cssText='position:fixed;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:2147483646;background:#843539;color:white;padding:10px;border-radius:16px'
  document.body.append(stop)
  let timer
- function finish(error,rows){
+ function finish(error,rows,reusable=false){
  clearTimeout(timer);stop.remove();busy=false
- if(error){release();reject(Error(error))}
+ if(error){if(reusable)idle=setTimeout(release,180000);else release();reject(Error(error))}
  else{idle=setTimeout(release,180000);resolve(rows)}
  }
  function progress(t){clearTimeout(timer);timer=setTimeout(()=>finish('AI mất quá nhiều thời gian. Hãy thử lại.'),300000);report(t)}
  stop.onclick=()=>finish('Đã dừng AI.')
  worker.onerror=()=>finish('Không khởi động được AI. Kiểm tra mạng và bộ nhớ máy.')
- worker.onmessage=({data})=>data.status?progress(data.status):finish(data.error,data.rows)
+ worker.onmessage=({data})=>data.status?progress(data.status):finish(data.error,data.rows,true)
  progress('Đang khởi động AI trên máy…')
  worker.postMessage(input)
 })
