@@ -18,7 +18,7 @@ jobs:
           python-version: '3.11'
       - name: Generate local MP3 clips
         run: |
-          pip install sherpa-onnx==1.12.20 numpy lameenc
+          pip install sherpa-onnx==1.12.40 numpy lameenc
           curl -fLsS --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-melo-tts-zh_en.tar.bz2 -o /tmp/tts.tar.bz2
           tar xjf /tmp/tts.tar.bz2
           python -u - <<'PY'
