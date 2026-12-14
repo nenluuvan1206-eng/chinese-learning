@@ -1672,7 +1672,72 @@ for(const l of trial.lessons){
  choices.append(b)
 }
 custom.oninput=()=>{turn=0;report('')}
+function countTerms(text){
+ if(typeof Intl.Segmenter!=='function')return null
+ const segmenter=countTerms.zh||(countTerms.zh=new Intl.Segmenter('zh-CN',{granularity:'word'}))
+ let n=0
+ for(const part of segmenter.segment(text))if(part.isWordLike)n++
+ return n
+}
+const lengthBox=make('div')
+lengthBox.id='composeSize'
+lengthBox.innerHTML=`<style>
+#composeSize{padding:8px 0 2px}
+#composeSize .sizeRow{display:flex;gap:5px;align-items:center}
+#composeSize strong{font:600 14px system-ui;margin-right:auto;color:#dceaf6}
+body #writePicker #composeSize button,body #writePicker #composeSize input[type=number]{border-radius:10px;box-sizing:border-box;min-height:38px;min-width:0;margin:0;flex:none;width:auto;padding:6px 10px;box-shadow:none;font:600 14px system-ui}
+body #writePicker #composeSize input[type=number]{text-align:center;width:72px;padding:5px;font-size:16px}
+body #writePicker #composeSize button[aria-pressed=true]{background:#80e5d2!important;color:#08282b!important}
+body #writePicker #composeSize button[aria-pressed=false]{background:#17324b!important;color:#d5ecff!important}
+#composeHint{margin-top:5px;color:#b4cddd;font:12px/1.4 system-ui}
+#lrSize{font:12px/1.45 system-ui;color:#a6c8dd;padding:2px 10px 0}
+</style><div class="sizeRow"><strong>Độ dài</strong><button type="button" id="byLines">Số câu</button><button type="button" id="byWords">Số từ</button><input type="number" min="1" step="1" id="sizeValue" inputmode="numeric" aria-describedby="composeHint"></div><div id="composeHint"></div>`
+actions.before(lengthBox)
+const amount=id('sizeValue'),lengthPref={unit:'lines',lines:4,words:30}
+try{
+ const prev=JSON.parse(localStorage.getItem('phoLength')||'{}')
+ if(prev.unit==='words'&&countTerms('中文')!==null)lengthPref.unit='words'
+ for(const k of ['lines','words'])if(Number.isInteger(prev[k])&&prev[k]>0&&prev[k]<=(k==='lines'?20:300))lengthPref[k]=prev[k]
+}catch{}
+function persistSize(){try{localStorage.setItem('phoLength',JSON.stringify(lengthPref))}catch{}}
+function sizeHint(){
+ const isWord=lengthPref.unit==='words'
+ id('composeHint').textContent=demo?(isWord?'Bài mẫu lấy số từ gần nhất, giữ trọn câu.':'Bài mẫu có tối đa 4 câu. AI trên máy hỗ trợ đến 20 câu.'):(isWord?'Khoảng 1–300 từ tiếng Trung, giữ trọn câu.':'1–20 câu. Bài dài cần thêm thời gian.')
+}
+function switchSize(unit){
+ const isWord=unit==='words'
+ if(isWord&&countTerms('中文')===null)return report('Máy chưa hỗ trợ tách từ tiếng Trung. Hãy dùng số câu.')
+ lengthPref.unit=unit
+ id('byWords').setAttribute('aria-pressed',String(isWord))
+ id('byLines').setAttribute('aria-pressed',String(!isWord))
+ amount.max=isWord?'300':'20';amount.value=lengthPref[unit]
+ amount.setAttribute('aria-label',isWord?'Số từ tiếng Trung':'Số câu')
+ sizeHint();persistSize();report('');turn=0
+}
+id('byLines').onclick=()=>switchSize('lines')
+id('byWords').onclick=()=>switchSize('words')
+amount.oninput=()=>{turn=0;report('');if(amount.value&&amount.validity.valid){lengthPref[lengthPref.unit]=Number(amount.value);persistSize()}}
+amount.onfocus=()=>amount.select()
+amount.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();write.click()}}
+switchSize(lengthPref.unit)
+let requested=null
+function choosePassage(rows,words,goal){
+ let best=rows,score=Infinity
+ for(let start=0;start<(words.length?rows.length:1);start++){
+ let text=''
+ for(let end=start;end<rows.length;end++){
+ text+=rows[end][0]
+ if(!words.every(w=>text.includes(w.zh.trim())))continue
+ const actual=goal.unit==='lines'?end-start+1:countTerms(text)
+ const gap=Math.abs(actual-goal.value)
+ if(gap<score){score=gap;best=rows.slice(start,end+1)}
+ if(actual>=goal.value)break
+ }
+ }
+ return best
+}
 function refreshDemo(){
+ sizeHint()
  hide(badge,!demo);hide(choices,!demo||!free)
  write.textContent=demo?'✦ Xem thử đoạn văn':'Tạo đoạn văn bằng AI'
 }
@@ -1693,14 +1758,15 @@ saveDemo.onclick=()=>{
  saveDemo.textContent='✓ Đã lưu trong Lịch sử'
  }catch{saveDemo.textContent='Chưa lưu được. Kiểm tra bộ nhớ.'}
 }
-async function playSample(words,subject){
+async function playSample(words,subject,goal){
  const choicesForInput=trial.matches(words,subject)
  if(!choicesForInput.length)return report(free?'Chưa có bài mẫu này. Chọn một chủ đề gợi ý phía trên.':'Chưa có bài mẫu chứa đủ các từ này. Thử chọn 装箱 hoặc chuyển sang Tự nhập chủ đề.')
  const lesson=choicesForInput[turn++%choicesForInput.length]
  typing=true;write.disabled=true;device.disabled=true
  const title='Bản thử · '+lesson.title
- displayResult(lesson.rows,title)
- currentSample=lesson.rows
+ const selectedRows=choosePassage(lesson.rows,words,goal)
+ displayResult(selectedRows,title,goal)
+ currentSample=selectedRows
  saveDemo.textContent='＋ Lưu bài vào Sổ từ'
  hide(saveDemo,false)
  typing=false;write.disabled=false;device.disabled=false
@@ -1708,7 +1774,8 @@ async function playSample(words,subject){
 
 }
 custom.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();write.click()}}
-function displayResult(rows,title){
+function displayResult(rows,title,goal=null){
+ requested=goal
  lessonLine=0
  hide(saveDemo,true);currentSample=null
  win.phoSpeech?.cancel()
@@ -1722,15 +1789,20 @@ write.onclick=async()=>{
  const words=free?[]:win.chosen().map(w=>({zh:String(w.zh),vi:String(w.vi||'')}))
  if(!free&&!words.length)return report('Hãy chọn từ trong bảng Excel.')
  if(free&&!subject){custom.focus();return report('Nhập chủ đề bạn muốn viết.')}
- if(demo)return playSample(words,subject)
+ const goal={unit:lengthPref.unit,value:Number(amount.value)}
+ if(!amount.value||!amount.validity.valid){
+ amount.focus();return report('Nhập số nguyên từ 1 đến '+amount.max+'.')
+ }
+ lengthPref[goal.unit]=goal.value;persistSize()
+ if(demo)return playSample(words,subject,goal)
  if(JSON.stringify(words).length>3500)return report('Danh sách quá dài cho AI trên máy. Hãy chọn ít từ hơn.')
  const before=id('chinese').value
  write.disabled=true
  try{
- const rows=await window.phoDeviceAI({topic:subject,words},report)
+ const rows=await window.phoDeviceAI({topic:subject,words,goal},report)
  if(before!==id('chinese').value)return report('Bài đang được chỉnh sửa nên AI đã giữ nguyên nội dung.')
  const missing=words.filter(w=>!rows.some(r=>r[0].includes(w.zh)))
- displayResult(rows,subject||(missing.length?'Từ chưa dùng: '+missing.map(w=>w.zh).join('、'):'Đã dùng '+words.length+' từ Excel'))
+ displayResult(rows,subject||(missing.length?'Từ chưa dùng: '+missing.map(w=>w.zh).join('、'):'Đã dùng '+words.length+' từ Excel'),goal)
  report('Đã tạo bài.');if(mode===0)visit('l',1)
  }catch(e){report(e.message)}finally{write.disabled=false}
 }
@@ -1744,7 +1816,7 @@ id('makeMeaning').onclick=async()=>{
  if(input===id('chinese').value.trim())displayResult(rows,'Bài chỉnh sửa')
  }catch(e){status(e.message)}
 }
-id('chinese').addEventListener('input',()=>{id('selected').textContent='Bài chỉnh sửa';hide(saveDemo,true);lastText='';id('meaning').textContent='Bấm Nghĩa Việt để dịch lại.'})
+id('chinese').addEventListener('input',()=>{requested=null;id('selected').textContent='Bài chỉnh sửa';hide(saveDemo,true);lastText='';id('meaning').textContent='Bấm Nghĩa Việt để dịch lại.'})
 for(const h of all('main h2'))h.textContent=h.textContent.replace(/^\d+\.\s*/,'')
 id('chinese').placeholder='Nhập hoặc dán đoạn văn tiếng Trung…'
 id('makePinyin').textContent='Pinyin';id('makeMeaning').textContent='Nghĩa Việt'
@@ -1961,7 +2033,7 @@ article.innerHTML=`<style>
 @media(max-height:420px){#phoLesson{min-height:300px}}
 </style>
 <div class="lrBar lrHead"><strong id="lrTitle">Bài đọc</strong><button id="lrEdit">Sửa</button><button id="lrSave">＋ Lưu</button></div>
-<div class="lrBar" id="lrFilters"><button id="lrPy" aria-pressed="true">Pinyin</button><button id="lrVi" aria-pressed="true">Nghĩa Việt</button><button id="lrLang" title="Đổi ngôn ngữ nghe">Trung</button><span id="lrCount"></span></div>
+<div id="lrSize"></div><div class="lrBar" id="lrFilters"><button id="lrPy" aria-pressed="true">Pinyin</button><button id="lrVi" aria-pressed="true">Nghĩa Việt</button><button id="lrLang" title="Đổi ngôn ngữ nghe">Trung</button><span id="lrCount"></span></div>
 <div id="lrEmpty"><p>Chọn từ Excel hoặc nhập chủ đề để tạo bài đọc.</p><button class="go" id="lrCreate">Soạn bài</button></div>
 <div id="lrLines" aria-label="Chạm vào câu để nghe"></div>
 <div id="lrNote" role="status"></div>
@@ -2038,6 +2110,11 @@ function renderReader(){
  const title=id('selected').textContent.trim().replace(' · Chưa kết nối GPT','')
  id('lrTitle').textContent=items.length?(title||'Bài đọc'):'Bài đọc'
  id('lrTitle').title=title
+ const totalWords=countTerms(raw)
+ const actual=requested?.unit==='words'?totalWords:items.length
+ const delta=requested&&actual!==requested.value?' · Mục tiêu '+requested.value+(requested.unit==='words'?' từ':' câu'):''
+ id('lrSize').textContent=items.length?items.length+' câu'+(totalWords===null?'':' · '+totalWords+' từ')+delta:''
+ id('lrSize').hidden=!items.length
  id('lrEmpty').hidden=!!items.length
  for(const key of ['Filters','Lines','Meter','Controls'])id('lr'+key).hidden=!items.length
  id('lrSave').hidden=!items.length
@@ -2830,8 +2907,15 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#phoEX=')
 })()
 </script><script>(()=>{
 function inference(){
+function countTerms(text){
+ if(typeof Intl.Segmenter!=='function')return null
+ const segmenter=countTerms.zh||(countTerms.zh=new Intl.Segmenter('zh-CN',{granularity:'word'}))
+ let n=0
+ for(const part of segmenter.segment(text))if(part.isWordLike)n++
+ return n
+}
  let pipe
- self.onmessage=async({data:{words,topic,example,translate}})=>{
+ self.onmessage=async({data:{words,topic,example,translate,goal={unit:'lines',value:4}}})=>{
  try{
  if(!pipe){
  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js')
@@ -2863,14 +2947,42 @@ function inference(){
  }
  }
  if(!terms.length)return postMessage({error:'Chưa hiểu chủ đề. Hãy nhập thêm từ khóa tiếng Trung.'})
- const task=example?'用“'+terms[0]+'”造两个简短的日常例句，每句必须包含“'+terms[0]+'”。':'围绕“'+terms.join('、')+'”写一段四句话的中文短文。第一句必须包含“'+terms[0]+'”。用简单的中文，第一人称。'
+ const byWords=goal.unit==='words'
+ const desired=goal.value
+ const instruction=byWords?'约'+desired+'个中文词语（按词分词，不是汉字数）':'恰好'+desired+'句话'
+ const budget=Math.max(72,Math.min(420,byWords?desired*4:desired*34))
+ const task=example?'用“'+terms[0]+'”造两个简短的日常例句，每句必须包含“'+terms[0]+'”。':'围绕“'+terms.join('、')+'”写一段包含'+instruction+'的中文短文。第一句必须包含“'+terms[0]+'”。用简单的中文，第一人称。'
  const collect=raw=>split(raw.replace(/^\s*(?:\d+[.、)]\s*|[-*]\s*)/gm,'').replace(/\n/g,'')).filter(x=>/[\u3400-\u9fff]/.test(x)&&/[。！？!?]$/.test(x)&&!/(好的，|以下是|例句|XXX|翻译成)/.test(x)&&(!example||x.includes(terms[0])))
- lines=collect(await ask((topic?'越南语主题：'+topic+'。':words[0]?.vi?'越南语词义：'+words[0].vi+'。':'')+task+'只输出正文。',example?84:150))
+ lines=collect(await ask((topic?'越南语主题：'+topic+'。':words[0]?.vi?'越南语词义：'+words[0].vi+'。':'')+task+'只输出正文。',example?84:budget))
  if(!lines.some(x=>terms.some(t=>x.includes(t)))){
  const start=terms[0]
- lines=collect(await ask('请续写下面的中文'+(example?'句子':'段落')+'，内容自然，简短。开头是：'+start,example?50:120,false,start)).filter(x=>x.length>start.length+2)
+ lines=collect(await ask('请续写下面的中文'+(example?'句子':'段落')+'，内容自然，简短。开头是：'+start,example?50:budget,false,start)).filter(x=>x.length>start.length+2)
  }
- lines=[...new Set(lines)].slice(0,example?3:5)
+ lines=[...new Set(lines)]
+ if(example)lines=lines.slice(0,3)
+ else{
+ const size=()=>byWords?countTerms(lines.join('')):lines.length
+ for(let step=0;step<4&&size()<desired;step++){
+ const left=desired-size()
+ if(byWords&&lines.length&&left<4)break
+ postMessage({status:'Đang viết tiếp · '+size()+'/'+desired+(byWords?' từ':' câu')})
+ const more=collect(await ask('请续写下列中文短文，主题是“'+terms.join('、')+'”。只返回新内容，不要重复，写'+left+(byWords?'个词左右。':'句。')+lines.slice(-5).join(''),budget))
+ const old=lines.length
+ lines=[...new Set([...lines,...more])]
+ if(old===lines.length)break
+ }
+ if(!byWords)lines=lines.slice(0,desired)
+ else{
+ let best=1,diff=Infinity,body=''
+ for(let i=0;i<lines.length;i++){
+ body+=lines[i]
+ const count=countTerms(body)
+ if(Math.abs(count-desired)<diff){diff=Math.abs(count-desired);best=i+1}
+ if(count>=desired)break
+ }
+ lines=lines.slice(0,best)
+ }
+ }
  if(!lines.some(x=>terms.some(t=>x.includes(t))))lines=[]
  if(!lines.length)return postMessage({error:'AI chưa tạo được câu phù hợp. Hãy thử lại.'})
  }
