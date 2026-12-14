@@ -5,11 +5,13 @@ cp pho-192.png work/res/drawable/pho.png
 cp native/{Main.java,Pho.cs} work/
 cd work
 cat >AndroidManifest.xml <<'EOF'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.preview" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.practice" android:versionCode="2" android:versionName="1.1">
 <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
-<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ" android:allowBackup="false" android:usesCleartextTraffic="false">
-<activity android:name=".Main" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-feature android:name="android.hardware.microphone" android:required="false"/>
+<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.1" android:allowBackup="false" android:usesCleartextTraffic="false">
+<activity android:name="vn.phohoangu.preview.Main" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
 EOF
 B=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)
@@ -24,6 +26,7 @@ export SIGNPASS=$(openssl rand -hex 24)
 keytool -genkeypair -alias preview -keystore preview.jks -storepass:env SIGNPASS -keypass:env SIGNPASS -keyalg RSA -validity 3650 -dname "CN=Pho Hoa Ngu Preview"
 "$B/apksigner" sign --ks preview.jks --ks-pass env:SIGNPASS --out ../dist/PhoHoaNgu.apk aligned.apk
 "$B/apksigner" verify --verbose ../dist/PhoHoaNgu.apk
+"$B/aapt" dump permissions ../dist/PhoHoaNgu.apk | grep android.permission.RECORD_AUDIO
 rm -f ../dist/*.idsig
 python3 - <<'PY'
 import struct
