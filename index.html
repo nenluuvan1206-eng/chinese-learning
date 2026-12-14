@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.14.38"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.14.39"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -763,7 +763,7 @@ body .pairs button{font-size:13px}body .pairs>div:first-child button{font-size:1
 `
 const routes={
 v:['Phố từ vựng','Chủ đề','Thẻ nhớ','Trắc nghiệm','Danh sách','Thêm từ','Excel','Trò chơi'],
-l:['Học viện ngôn ngữ','Chọn từ','Viết bài','Pinyin','Nghĩa Việt','Luyện nói','Luyện nghe'],
+l:['Học viện ngôn ngữ','Chọn từ','Viết bài','Pinyin','Nghĩa Việt','Luyện nói','Luyện nghe','Phụ đề','Shadowing','Chính tả'],
 r:['Thư viện thành phố','Video','Kho bài','Nhập bài','Đọc bài','Tra từ AI','Hỏi AI'],
 s:['Nhà lưu trữ','Sổ từ','Lịch sử','Sao lưu','Khôi phục']}
 function style(d,extra=''){const el=d.createElement('style');el.textContent=theme+extra;d.head.append(el)}
@@ -1194,8 +1194,8 @@ link(game,'← Câu trước',()=>play(true,true)).disabled=turn<1;const again=l
 }
 return {game,play}
 }
-const paths={v:['chu-de','the-nho','trac-nghiem','danh-sach','them-tu','excel','tro-choi'],l:['chon-tu','viet-bai','pinyin','nghia-viet','luyen-noi','luyen-nghe'],r:['video','kho-bai','nhap-bai','doc-bai','tra-tu','hoi-ai'],s:['so-tu','lich-su','sao-luu','khoi-phuc']}
-const panels={},last={v:0,l:0,r:0,s:0},topics={v:'',l:''}
+const paths={v:['chu-de','the-nho','trac-nghiem','danh-sach','them-tu','excel','tro-choi'],l:['chon-tu','viet-bai','pinyin','nghia-viet','luyen-noi','luyen-nghe','phu-de','shadowing','chinh-ta'],r:['video','kho-bai','nhap-bai','doc-bai','tra-tu','hoi-ai'],s:['so-tu','lich-su','sao-luu','khoi-phuc']}
+const panels={},last={v:0,l:6,r:0,s:0},topics={v:'',l:''}
 let currentKey='v',restoring=false
 function readPath(){
 const [,k,p,t]=location.hash.split('/')
@@ -1384,6 +1384,113 @@ return (single?single+' · ':'')+routes.v[i+1]
 }
 }else if(k==='l'){
 hide(one('header'),true)
+hide(box,true)
+hide(page,true)
+const studio=make('div','','');studio.id='learnStudio'
+page.after(studio)
+studio.innerHTML=`<style>
+#learnStudio{max-width:860px;margin:0 auto;color:#edf7ff;background:#0b151e;border-radius:16px;overflow:hidden}
+#learnStudio [hidden]{display:none!important}
+#learnStudio button{font:600 14px system-ui;color:#c5d4dd;background:#192a36;border:1px solid #324650;border-radius:24px;padding:9px 13px;width:auto;min-height:42px;white-space:nowrap;flex:none;margin:0;box-shadow:none}
+#learnStudio button[aria-pressed=true]{background:#12363b;color:#7ae6d8;border-color:#4dafac}
+#lsScreen{position:relative;background:#030a10}
+#lsVideo{display:block;width:100%;height:clamp(136px,32dvh,370px);object-fit:contain}
+#lsCaption{position:absolute;pointer-events:none;bottom:23%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;background:#030b14ce;padding:5px 10px;border-radius:10px;text-align:center;font:600 18px/1.6 system-ui}
+#lsTitle,#lsTabs,#lsControls{display:flex;align-items:center;gap:7px;padding:8px;overflow-x:auto;scrollbar-width:none}
+#lsTitle b{flex:1;font-size:15px;line-height:1.3}
+#lsTabs{border-bottom:1px solid #283842;padding-top:6px}
+#lsRows{overflow:auto;overscroll-behavior:contain;min-height:0;padding:6px;flex:1;scroll-padding:5px}
+#lsRows button{display:grid;grid-template-columns:48px 1fr;width:100%;border:1px solid transparent;background:none;white-space:normal;text-align:left;padding:10px 7px;border-radius:13px;font:500 21px/1.7 system-ui}
+#lsRows button[aria-current=true]{background:#172f38;border-color:#37686c;box-shadow:inset 3px 0 #56d9cd;color:white}
+#lsRows time{font:600 14px system-ui;color:#73dace;padding-top:4px}
+#learnStudio rt{font:500 11px system-ui;color:#adccda}
+#lsRows small{display:block;font:400 14px/1.5 system-ui;color:#b8cdd4}
+#lsControls{justify-content:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom));flex:none}
+#lsControls button{font-size:20px;min-width:44px;padding:6px}
+#lsControls #lsPlay{background:#64ddd2;color:#072435;width:52px;height:52px}
+#learnStudio.watch{display:flex;flex-direction:column;height:max(440px,calc(100dvh - 12px))}
+#learnStudio.watch>*:not(#lsRows){flex-shrink:0}
+#lsTask{padding:8px 12px;font-size:14px}
+#lsTask input{margin:5px 0;width:100%;font-size:16px}
+#learnStudio.practice #lsVideo{height:20dvh}
+#learnStudio.practice #lsCaption{display:none}
+</style><div id="lsScreen"><video controls playsinline preload="metadata" id="lsVideo"></video><div id="lsCaption"></div></div>
+<div id="lsTitle"><b id="lsName"></b><button id="lsSwap">Đổi video</button><button id="lsRate">1×</button></div>
+<div id="lsTabs"></div><div id="lsTask" hidden></div><div id="lsRows"></div>
+<div id="lsControls"><button aria-label="Câu trước">⏮</button><button aria-label="Nghe lại">↻</button><button id="lsPlay" aria-label="Phát">▶</button><button aria-label="Câu sau">⏭</button></div>`
+const cuts={
+rain:[[0,'雨中的朋友','Bạn dưới mưa'],[4,'你也在躲雨吗？','Cậu cũng đang trú mưa à?'],[7,'嗯，我忘了带伞。','Ừ, tớ quên mang ô.'],[10,'那我们一起跳过水坑吧！','Vậy cùng nhảy qua vũng nước nào!'],[16,'你们俩，快过来！','Hai đứa ơi, mau lại đây!'],[20,'这把雨伞很大，','Chiếc ô này rộng lắm,'],[23,'够我们三个人用。','đủ che cho cả ba.'],[25,'那天，他们三个一起回家了。','Hôm ấy, cả ba cùng về nhà.']],
+moon:[[0,'月亮上也能种花吗？','Trên Mặt Trăng cũng trồng hoa được à?'],[4,'试试看吧！','Thử xem nào!'],[7,'我带来了一颗种子。','Tớ mang đến một hạt giống.'],[11,'我有一滴水。','Tớ có một giọt nước.'],[14,'快看，发芽了！','Nhìn kìa, hạt nảy mầm rồi!'],[18,'它长得真快！','Cây lớn nhanh thật!'],[22,'哇，花开了！','Ồ, hoa nở rồi!'],[26,'这是我们的小花园。','Đây là khu vườn nhỏ của chúng mình.']]}
+
+const sounds={
+rain:['yǔ zhōng de péng you','nǐ yě zài duǒ yǔ ma','èn wǒ wàng le dài sǎn','nà wǒ men yì qǐ tiào guò shuǐ kēng ba','nǐ men liǎ kuài guò lái','zhè bǎ yǔ sǎn hěn dà','gòu wǒ men sān ge rén yòng','nà tiān tā men sān ge yì qǐ huí jiā le'],
+moon:['yuè liang shàng yě néng zhòng huā ma','shì shi kàn ba','wǒ dài lái le yì kē zhǒng zi','wǒ yǒu yì dī shuǐ','kuài kàn fā yá le','tā zhǎng de zhēn kuài','wa huā kāi le','zhè shì wǒ men de xiǎo huā yuán']}
+const player=id('lsVideo'),rows=id('lsRows'),tabs=id('lsTabs'),task=id('lsTask'),caption=id('lsCaption')
+let boundary=false
+let film='rain',line=0,mode=6
+function ruby(el,i){
+ const py=sounds[film][i].split(' ')
+ for(const ch of cuts[film][i][1]){
+ if(!/[一-龥]/.test(ch)){el.append(ch);continue}
+ const r=make('ruby',ch);r.append(make('rt',py.shift()||''));el.append(r)
+ }
+}
+function focusLine(i){
+ line=i;caption.replaceChildren();ruby(caption,i)
+ Array.from(rows.children).forEach((b,j)=>b.setAttribute('aria-current',String(i===j)))
+ const b=rows.children[i]
+ if(b)rows.scrollTop+=b.getBoundingClientRect().top-rows.getBoundingClientRect().top-8
+ if(mode===8){
+ task.innerHTML='<input autocomplete="off" placeholder="Gõ câu tiếng Trung vừa nghe" aria-label="Chính tả"><button>Kiểm tra</button> <span role="status"></span>'
+ const clean=x=>x.replace(/[^一-龥]/g,'')
+ task.querySelector('button').onclick=()=>{task.lastChild.textContent=clean(task.firstChild.value)===clean(cuts[film][line][1])?'Chính xác!':'Đáp án · '+cuts[film][line][1]}
+ }else task.textContent='Nghe một câu, sau đó đọc nhại khi video tạm dừng.'
+}
+function seek(i){
+ i=Math.max(0,Math.min(i,cuts[film].length-1))
+ boundary=false;focusLine(i);player.currentTime=cuts[film][i][0];player.play().catch(()=>{})
+}
+function renderFilm(){
+ rows.replaceChildren()
+ cuts[film].forEach(([t,zh,vi],i)=>{
+ const b=make('button'),z=make('span')
+ b.append(make('time','00:'+String(t).padStart(2,'0')),z)
+ if(mode===8)z.textContent='Câu '+(i+1)
+ else{ruby(z,i);z.append(make('small',vi))}
+ b.onclick=()=>seek(i);rows.append(b)
+ })
+ focusLine(line)
+}
+function loadFilm(){
+ boundary=false;player.pause();line=0;player.poster='media/'+film+'.jpg';player.src='media/'+film+'.mp4'
+ id('lsName').textContent=film==='rain'?'Bạn dưới mưa':'Mầm xanh trên Mặt Trăng'
+ id('lsRate').textContent='1×';player.defaultPlaybackRate=player.playbackRate=1;renderFilm()
+}
+id('lsSwap').onclick=()=>{film=film==='rain'?'moon':'rain';loadFilm()}
+id('lsRate').onclick=e=>{player.playbackRate=player.playbackRate===1?.75:player.playbackRate===.75?.5:1;e.currentTarget.textContent=player.playbackRate+'×'}
+player.ontimeupdate=()=>{
+ const list=cuts[film];let i=0
+ while(list[i+1]&&player.currentTime>=list[i+1][0])i++
+ if(i===line)return
+ if(mode>6&&i===line+1&&!player.seeking&&!player.paused){boundary=true;player.pause();player.currentTime=list[i][0]-.06;return}
+ focusLine(i)
+}
+player.onplay=player.onpause=()=>{if(!player.paused&&boundary){boundary=false;player.currentTime=cuts[film][line+1]?.[0]||0;focusLine((line+1)%cuts[film].length)}id('lsPlay').textContent=player.paused?'▶':'Ⅱ';id('lsPlay').setAttribute('aria-label',player.paused?'Phát':'Tạm dừng')}
+player.onerror=()=>{caption.textContent='Không tải được video. Hãy kiểm tra mạng.'}
+const keys=id('lsControls').children
+keys[0].onclick=()=>seek(line-1);keys[1].onclick=()=>seek(line);keys[2].onclick=()=>player.paused?player.play().catch(()=>{}):player.pause();keys[3].onclick=()=>seek((line+1)%cuts[film].length)
+const order=[6,0,1,7,8,2,3,4,5]
+for(const j of order){const b=make('button',routes.l[j+1]);b.onclick=()=>visit('l',j);tabs.append(b)}
+function showStudio(i){
+ mode=i;boundary=false;player.pause()
+ studio.classList.toggle('watch',i>=6);studio.classList.toggle('practice',i===8)
+ for(const n of ['lsScreen','lsTitle','lsRows','lsControls'])id(n).hidden=i<6
+ task.hidden=i<7
+ Array.from(tabs.children).forEach((b,j)=>{b.setAttribute('aria-pressed',String(order[j]===i));if(order[j]===i)tabs.scrollLeft=b.offsetLeft-tabs.firstChild.offsetLeft-tabs.clientWidth/2+b.offsetWidth/2})
+ if(i>=6){if(!player.hasAttribute('src'))loadFilm();else renderFilm()}
+}
+new MutationObserver(()=>{if(document.getElementById('l').hidden||document.getElementById('cityHome').open)player.pause()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open']})
+
 const sections=all('main > section'),right=sections[1],blocks=Array.from(right.children),parts=all('main h2').slice(2).map(e=>e.parentElement)
 one('main').style.display='block'
 const topic=id('topic')
@@ -1400,7 +1507,7 @@ for(const [btn,i] of [['makePinyin',2],['makeMeaning',3]])id(btn).addEventListen
 id('localGenerate').addEventListener('click',()=>{if(id('chinese').value.trim())visit('l',1)})
 display=(i,t)=>{
 if(t)restoreTopic()
-hide(sections[0],i!==0);hide(right,i===0)
+showStudio(i);hide(one('main'),i>=6);hide(sections[0],i!==0);hide(right,i===0||i>=6)
 blocks.forEach(el=>hide(el,parts.includes(el)?parts.indexOf(el)!==i-2:i!==1))
 if(i){link(page,'‹ Chọn từ',()=>visit('l',0,topicName()));if(i>1)link(page,'Mở bài viết',()=>visit('l',1))}
 if(i===0)link(page,'Sang viết bài →',()=>visit('l',1))
