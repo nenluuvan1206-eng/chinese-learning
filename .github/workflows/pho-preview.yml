@@ -1,0 +1,23 @@
+name: Pho Hoa Ngu preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native/build.sh', '.github/workflows/pho-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: hashFiles('native/build.sh') != ''
+        run: bash native/build.sh
+      - if: hashFiles('native/build.sh') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoHoaNgu
+          path: dist/
+          if-no-files-found: error
