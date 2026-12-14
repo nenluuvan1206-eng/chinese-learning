@@ -1,4 +1,70 @@
-<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(()=>{const ua=navigator.userAgent;if(!/Android/i.test(ua))return;const root=document.documentElement;root.classList.add('pho-android');if(/;\s*wv\b|Version\/4\.0/i.test(ua))root.classList.add('pho-android-webview')})();</script><title>Phố Hoa Ngữ</title>
+<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script>
+window.phoSpeech=(()=>{
+ const engine=window.speechSynthesis;
+ let job,online=false,declined=false;
+ function cancel(){
+   const j=job;job=null;
+   if(j){j.prompt?.remove();clearTimeout(j.timer);if(j.audio){j.audio.pause();j.audio.removeAttribute('src');j.audio.load()}}
+   try{engine?.cancel()}catch{}
+ }
+ function getVoices(){try{return engine?.getVoices()||[]}catch{return []}}
+ function speak(u){
+   cancel();
+   const j=job={u,paused:false}, chunks=u.text.match(/[\s\S]{1,145}(?:[。！？，,.!?\s]|$)|[\s\S]{1,145}/gu)||[];
+   function fail(){
+     if(job!==j)return;
+     cancel();u.onerror?.({error:'Không phát được âm thanh. Kiểm tra mạng hoặc cài giọng Trung và Việt trên máy.'});
+     const box=document.createElement('div');
+     box.style.cssText='position:fixed;bottom:12%;left:5%;width:90%;z-index:2147483647;background:#182336;color:white;padding:12px;border-radius:12px;box-sizing:border-box';
+     box.textContent='Chưa phát được giọng '+(u.lang.startsWith('vi')?'Việt':'Trung')+'. Kiểm tra mạng, âm lượng và giọng đọc trên máy.';
+     document.body.append(box);setTimeout(()=>box.remove(),4500)
+   }
+   function run(){
+     if(job!==j||j.paused)return;
+     if(!chunks.length){job=null;u.onend?.();return}
+     const t=chunks[0];let settled=false;
+     function next(){if(job!==j||settled)return;settled=true;clearTimeout(j.timer);chunks.shift();j.audio=null;j.timer=setTimeout(run,45)}
+     function remote(){
+       if(job!==j||settled||j.audio)return;
+       clearTimeout(j.timer);
+       if(j.native){j.native.onend=j.native.onerror=null;try{engine.cancel()}catch{}}
+       if(!online){
+         if(declined){fail();return}
+         const panel=j.prompt=document.createElement('dialog');
+         panel.style.cssText='max-width:min(85vw,380px);border:none;border-radius:16px;padding:20px;background:#16273a;color:white;font:16px/1.5 sans-serif';
+         panel.textContent='Máy chưa phát được giọng này. Cho phép gửi nội dung cần đọc đến Google Dịch để nghe trực tuyến trong phiên này?';
+         const yes=document.createElement('button'),no=document.createElement('button');
+         yes.textContent='Nghe trực tuyến';no.textContent='Để sau';
+         yes.onclick=()=>{panel.remove();online=true;remote()};
+         no.onclick=panel.oncancel=()=>{declined=true;fail()};
+         panel.append(document.createElement('br'),yes,no);document.body.append(panel);
+         if(panel.showModal)panel.showModal();else panel.setAttribute('open','');
+         return
+       }
+       const a=j.audio=new Audio();
+       a.onended=next;a.onerror=()=>{if(j.audio===a)fail()};a.playbackRate=Number(u.rate)||1;
+       a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl='+(u.lang==='vi-VN'?'vi':u.lang)+'&q='+encodeURIComponent(t);
+       j.timer=setTimeout(fail,15000);a.onplaying=()=>clearTimeout(j.timer);
+       a.play().catch(()=>{if(!j.paused&&j.audio===a)fail()})
+     }
+     if(!engine||!window.SpeechSynthesisUtterance||online&&!getVoices().some(v=>v.lang.slice(0,2)===u.lang.slice(0,2)))return remote();
+     try{
+       const n=j.native=new SpeechSynthesisUtterance(t);n.lang=u.lang;n.rate=Number(u.rate)||1;
+       const list=getVoices().filter(v=>v.lang.slice(0,2)===u.lang.slice(0,2));
+       const v=u.voice||list.find(v=>v.lang===u.lang)||list[0];if(v)n.voice=v;
+       n.onend=next;n.onerror=remote;n.onstart=()=>{if(job===j){clearTimeout(j.timer);j.timer=setTimeout(remote,Math.max(12000,t.length*700/n.rate))}};
+       j.timer=setTimeout(remote,4000);engine.resume();engine.speak(n)
+     }catch{remote()}
+   }
+   j.run=run;
+   if(!engine)run();else j.timer=setTimeout(run,getVoices().length?65:350)
+ }
+ addEventListener('pagehide',cancel);
+ return {speak,cancel,getVoices,addEventListener:(...args)=>engine?.addEventListener(...args),
+ pause(){if(!job)return;job.paused=true;clearTimeout(job.timer);if(job.audio)job.audio.pause();else engine?.pause()},
+ resume(){const j=job;if(!j?.paused)return;j.paused=false;if(j.audio)j.audio.play().catch(()=>j.audio?.onerror());else if(engine?.speaking)engine.resume();else j.run()}}
+})();
+</script><script>(()=>{const ua=navigator.userAgent;if(!/Android/i.test(ua))return;const root=document.documentElement;root.classList.add('pho-android');if(/;\s*wv\b|Version\/4\.0/i.test(ua))root.classList.add('pho-android-webview')})();</script><title>Phố Hoa Ngữ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
 
@@ -90,16 +156,16 @@ if(busy)return;busy=true;hint.textContent='Đang đến '+data[i][0]+'…'
 for(let [a,b] of [[0,z],[0,Z(i)],[X(i),Z(i)]]){
 let A=x,B=z,start=performance.now(),ms=Math.max(1,Math.hypot(a-x,b-z)*2.8)
 await new Promise(resolve=>{function tick(now){let t=Math.min(1,(now-start)/ms);x=A+(a-A)*t;z=B+(b-B)*t;draw(3*Math.sin(now/48));if(t<1)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)})}
-draw();busy=false;idx=i;hint.textContent='Bạn đang ở '+data[i][0];q=Math.max(0,[0,1,2].findIndex(j=>!done[i*3+j]));quiz();card.showModal()}
-function quiz(){
+draw();busy=false;idx=i;hint.textContent='Bạn đang ở '+data[i][0];past=[];clearTimeout(autoCity);q=Math.max(0,[0,1,2].findIndex(j=>!done[i*3+j]));quiz();card.showModal()}
+let past=[],autoCity;function quiz(){clearTimeout(autoCity);
 let d=data[idx],items=d.slice(4).map(v=>v.split('|'))
 place.textContent=d[0]+' · HSK 3 · '+(q+1)+'/3';word.textContent=items[q][0];pin.textContent=items[q][1];feedback.textContent='Chọn nghĩa tiếng Việt';answers.replaceChildren();openApp.textContent=d[2]+' ↗'
-if('speechSynthesis' in window){let b=document.createElement('button');b.textContent='▶ Nghe tiếng Trung';b.onclick=()=>{let u=new SpeechSynthesisUtterance(word.textContent);u.lang='zh-CN';u.onerror=()=>feedback.textContent='Máy chưa phát được giọng Trung';speechSynthesis.speak(u)};answers.append(b)}
-for(let j of [0,1,2].sort(()=>Math.random()-.5)){
+if('phoSpeech' in window){let b=document.createElement('button');b.textContent='▶ Nghe tiếng Trung';b.onclick=()=>{let u=new (window.SpeechSynthesisUtterance||class{constructor(text){this.text=text}})(word.textContent);u.lang='zh-CN';u.onerror=()=>feedback.textContent='Máy chưa phát được giọng Trung';phoSpeech.speak(u)};answers.append(b)}
+function back(){if(!past.length)return;q=past.pop();quiz()}function before(){let prev=document.createElement('button');prev.textContent='← Câu trước';prev.disabled=!past.length;prev.onclick=back;answers.append(prev)}before();for(let j of [0,1,2].sort(()=>Math.random()-.5)){
 let b=document.createElement('button');b.textContent=items[j][2];answers.append(b);b.onclick=()=>{
-if(j!==q){b.disabled=true;b.style.opacity=.45;feedback.textContent='Thử lại nhé';return}
+if(j!==q){feedback.textContent='Chưa đúng · '+items[q][2];answers.replaceChildren();before();autoCity=setTimeout(()=>{if(card.open){past.push(q);q=(q+1)%3;quiz()}},1700);return}
 let key=idx*3+q;feedback.textContent='Đúng rồi! '+items[q][2]+(done[key]?'':' · +10 XP');done[key]=1;try{localStorage.huaCity1=JSON.stringify(done)}catch{feedback.textContent+=' · Chỉ lưu trong phiên này'}
-progressUI();answers.replaceChildren();let k=[0,1,2].find(j=>!done[idx*3+j]);let more=document.createElement('button');more.textContent=k===undefined?'Hoàn thành ✓':'Từ tiếp theo →';more.onclick=()=>{if(k===undefined)card.close();else{q=k;quiz()}};answers.append(more)}}
+progressUI();answers.replaceChildren();let k=[0,1,2].find(j=>!done[idx*3+j]);let more=document.createElement('button');more.textContent=k===undefined?'Hoàn thành ✓':'Từ tiếp theo →';more.onclick=()=>{if(k===undefined)card.close();else{past.push(q);q=k;quiz()}};before();answers.append(more);if(k!==undefined)autoCity=setTimeout(()=>{if(card.open)more.click()},1200)}}
 }
 function selectTab(){frame.contentDocument?.querySelector('nav [data-tab="'+data[idx][1]+'"]')?.click()}
 frame.onload=selectTab
