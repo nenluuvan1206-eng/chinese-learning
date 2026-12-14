@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="pho-release" content="2026.12.14.28"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="pho-release" content="2026.12.14.29"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -1288,7 +1288,6 @@ const privateSave=link(field('entryActions'),'＋ Lưu vào thẻ',async()=>{
 })
 privateSave.type='button'
 save.id='entrySave';save.type='submit';field('entryActions').append(save)
-link(extra.querySelector('.entryTop'),'Tra AI và ví dụ',()=>visit('r',4))
 let selectedEntry='',targetEntry=null,pending=false,autoPy=''
 const entryKey=g=>JSON.stringify([g.sheet,g.topic,g.hc]),activeEntry=()=>w.dictWorkbook.active()
 function entryNote(t,bad=false){notice.textContent=t;notice.classList.toggle('badEntry',bad)}
