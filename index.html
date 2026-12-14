@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="pho-release" content="2026.12.14.31"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.14.32"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -2003,24 +2003,52 @@ function active(){
  while(t){const inner=t.shadowRoot?.activeElement||(t.tagName==='IFRAME'&&t.contentDocument?.activeElement);if(!inner)break;t=inner}
  return t
 }
-let raf=0,timer
+let raf=0,timer,late
 function schedule(){if(!raf)raf=requestAnimationFrame(fit)}
-function settle(){schedule();clearTimeout(timer);timer=setTimeout(schedule,320)}
+function settle(){schedule();clearTimeout(timer);clearTimeout(late);timer=setTimeout(schedule,260);late=setTimeout(schedule,560)}
+function safePosition(low,high,height){
+ const space=high-low-height
+ return low+Math.max(0,Math.min(space-12,Math.max(40,space*.29)))
+}
 function fit(){
  raf=0
- if(vv&&Math.abs(vv.scale-1)>.02){if(!editable(active())){document.documentElement.removeAttribute('data-resized');document.documentElement.removeAttribute('data-typing')}return}
  const t=active(),typing=!!editable(t),h=Math.floor(vv?.height||innerHeight),top=vv?.offsetTop||0
- const reduced=innerHeight-h>60,compact=typing&&(reduced||h<520&&matchMedia('(pointer:coarse)').matches)
+ const touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
+ const zoom=vv&&Math.abs(vv.scale-1)>.03
+ const reduced=!zoom&&innerHeight-h>60,compact=typing&&(reduced||touch)
  const root=document.documentElement
  root.toggleAttribute('data-typing',compact)
  root.style.setProperty('--visible-h',h+'px')
  root.style.setProperty('--visible-y',top+'px')
  root.toggleAttribute('data-resized',reduced&&typing)
  for(const f of document.querySelectorAll('iframe#v,iframe#l'))f.contentDocument?.documentElement?.toggleAttribute('data-typing',compact&&t.ownerDocument===f.contentDocument)
- if(!typing)return
- const r=t.getBoundingClientRect(),win=t.ownerDocument.defaultView
- const low=win===window?top:0,high=low+(win===window?h:win.innerHeight)
- if(r.height<high-low-24&&(r.top<low+10||r.bottom>high-10))t.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+ if(!typing||zoom)return
+ const doc=t.ownerDocument,win=doc.defaultView,frame=win.frameElement
+ const origin=frame?frame.getBoundingClientRect().top+frame.clientTop:0
+ let low=Math.max(0,top-origin),high=Math.min(win.innerHeight,top+h-origin)
+ const kb=navigator.virtualKeyboard?.boundingRect
+ if(kb?.height)high=Math.min(high,kb.top-origin)
+ const scrollers=[]
+ for(let p=t.parentElement||t.getRootNode().host;p&&p!==doc.body;p=p.parentElement||p.getRootNode().host){
+ if(!/auto|scroll/.test(win.getComputedStyle(p).overflowY))continue
+ const box=p.getBoundingClientRect()
+ low=Math.max(low,box.top);high=Math.min(high,box.bottom)
+ scrollers.push(p)
+ }
+ const r=t.getBoundingClientRect()
+ if(high-low<Math.min(60,r.height+12)){t.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return}
+ if(!compact||r.height>=high-low-12){
+ if(r.top<low+10||r.bottom>high-10)t.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+ return
+ }
+ const goal=safePosition(low,high,r.height)
+ if(r.top>=low+36&&r.top<=goal+18&&r.bottom<high-16)return
+ if(doc.scrollingElement)scrollers.push(doc.scrollingElement)
+ for(const p of scrollers){
+ const delta=t.getBoundingClientRect().top-goal
+ if(Math.abs(delta)<2)break
+ p.scrollBy({top:delta,behavior:'instant'})
+ }
 }
 function bind(d){
  if(!d?.head||seen.has(d))return
@@ -2036,8 +2064,9 @@ function bind(d){
  html[data-resized] body{height:var(--visible-h)!important;min-height:0!important;position:relative;top:var(--visible-y)}
  html[data-typing] body>header{display:none!important}
  html[data-typing] body dialog[open]:focus-within:not([data-game-screen]){max-height:calc(var(--visible-h) - 18px)!important;overflow:auto!important;top:var(--visible-y)!important;bottom:auto!important;margin:8px auto!important}
- html[data-typing] body textarea:not([readonly]){max-height:calc(var(--visible-h)*.48)!important}
- `:'')
+ html[data-typing] body textarea:not([readonly]){max-height:calc(var(--visible-h)*.42)!important}
+ html[data-typing] body>main:not([hidden])::after,html[data-typing] body dialog[open]:focus-within:not([data-game-screen])::after{content:'';display:block;flex:none;height:min(42vh,calc(var(--visible-h)*.52));pointer-events:none}
+ `:`html[data-typing] body::after{content:'';display:block;clear:both;height:55vh;pointer-events:none}`)
  d.head.append(style)
  const prepare=node=>{setup(node);node.querySelectorAll?.('input,textarea').forEach(setup)}
  prepare(d)
@@ -2065,6 +2094,7 @@ for(const f of document.querySelectorAll('iframe#v,iframe#l')){
 }
 for(const obj of [vv,window])obj?.addEventListener('resize',schedule)
 vv?.addEventListener('scroll',schedule)
+navigator.virtualKeyboard?.addEventListener('geometrychange',schedule)
 settle()
 })()
 </script><script>
