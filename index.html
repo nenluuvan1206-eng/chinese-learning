@@ -2404,9 +2404,9 @@ function inference(){
  if(e.status==='progress'&&e.file.endsWith('.onnx'))postMessage({status:'Tải AI · '+Math.round(e.loaded/1e6)+' / 512 MB'})
  }})
  }
- async function ask(prompt,n){
- const input='<|im_start|>user\n'+prompt.replace(/<\|/g,'')+'<|im_end|>\n<|im_start|>assistant\n'
- const out=await pipe(input,{max_new_tokens:n,return_full_text:false,do_sample:true,temperature:0.55,top_p:0.9,repetition_penalty:1.08})
+ async function ask(prompt,n,lang=false){
+ const input='<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n'+prompt.replace(/<\|/g,'')+'<|im_end|>\n<|im_start|>assistant\n'
+ const out=await pipe(input,{max_new_tokens:n,return_full_text:false,do_sample:!lang,...(lang?{}:{temperature:0.45,top_p:0.88}),repetition_penalty:1.04})
  return out[0].generated_text.trim()
  }
  const split=t=>(t.match(/[^。！？!?；;]+[。！？!?；;]?/g)||[]).map(x=>x.trim()).filter(Boolean)
@@ -2414,18 +2414,31 @@ function inference(){
  if(translate)lines=split(translate)
  else{
  postMessage({status:example?'Đang đặt câu…':'Đang viết đoạn văn…'})
- const task=example?'请用“'+words[0].zh+'”造三个不同的中文例句，每句都必须包含原词。词义：'+words[0].vi:'请用简体中文写一个连贯的五句话的小故事，适合HSK3学生。'+(words.length?'必须使用这些词语（附越南语释义）：'+JSON.stringify(words):'主题：'+topic)
- const collect=raw=>split(raw.replace(/^\s*(?:\d+[.、)]\s*|[-*]\s*)/gm,'').replace(/\n/g,'')).filter(x=>/[\u3400-\u9fff]/.test(x)&&(!example||x.includes(words[0].zh)))
- lines=collect(await ask(task+'只输出中文句子，不要标题、解释、拼音或翻译。',example?140:240))
- if(example&&!lines.length)lines=collect(await ask('用“'+words[0].zh+'”写一个完整的句子。只输出例句。',72))
- lines=[...new Set(lines)].slice(0,example?3:10)
+ const terms=words.map(w=>w.zh.trim()).filter(Boolean)
+ if(!terms.length){
+ const dict={'xin nghỉ phép':'请假','nghỉ phép':'请假','xin nghỉ':'请假','tăng ca':'加班','nhà máy':'工厂','đóng gói':'包装','chất lượng':'质量','kiểm tra':'检查','sản xuất':'生产','công việc':'工作','gia đình':'家庭','đi làm':'上班','phỏng vấn':'面试','du lịch':'旅游','mua sắm':'购物','học tiếng trung':'学习中文','cuối tuần':'周末','giao hàng':'送货','nhập kho':'入库','đi học':'上学','bạn bè':'朋友','tình yêu':'爱情','thời tiết':'天气','ăn sáng':'吃早饭','đi chợ':'去市场','cuộc sống':'生活','công ty':'公司','nghỉ việc':'辞职','đặt hàng':'下单','kho hàng':'仓库'}
+ let source=topic.toLowerCase()
+ for(const [v,z] of Object.entries(dict))if(source.includes(v)){terms.push(z);source=source.replace(v,' ')}
+ if(!terms.length){
+ const zh=/[\u3400-\u9fff]/.test(topic)?topic:await ask('将越南语短语翻译成简体中文，只输出中文译文。\n越南语：'+topic+'\n中文：',32,true)
+ const key=zh.match(/[\u3400-\u9fff]{2,20}/)?.[0]
+ if(key)terms.push(key)
+ }
+ }
+ if(!terms.length)return postMessage({error:'Chưa hiểu chủ đề. Hãy nhập thêm từ khóa tiếng Trung.'})
+ const task=example?'用“'+terms[0]+'”造两个简短的日常例句，每句必须包含“'+terms[0]+'”。':'围绕“'+terms.join('、')+'”写一段四句话的中文短文。第一句必须包含“'+terms[0]+'”。用简单的中文，第一人称。'
+ const collect=raw=>split(raw.replace(/^\s*(?:\d+[.、)]\s*|[-*]\s*)/gm,'').replace(/\n/g,'')).filter(x=>/[\u3400-\u9fff]/.test(x)&&/[。！？!?]$/.test(x)&&!/(好的，|以下是|例句|XXX|翻译成)/.test(x)&&(!example||x.includes(terms[0])))
+ lines=collect(await ask((topic?'越南语主题：'+topic+'。':words[0]?.vi?'越南语词义：'+words[0].vi+'。':'')+task+'只输出正文。',example?84:150))
+ if(!lines.some(x=>terms.some(t=>x.includes(t))))lines=collect(await ask('请用“'+terms.join('、')+'”'+(example?'造一个句子。':'写四句连贯的中文。')+'直接输出正文。',115))
+ lines=[...new Set(lines)].slice(0,example?3:5)
+ if(!lines.some(x=>terms.some(t=>x.includes(t))))lines=[]
  if(!lines.length)return postMessage({error:'AI chưa tạo được câu phù hợp. Hãy thử lại.'})
  }
  const rows=[]
  for(const zh of lines){
  postMessage({status:'Dịch câu '+(rows.length+1)+'/'+lines.length+'…'})
- const vi=(await ask('Translate the following Chinese sentence into Vietnamese. Output only the Vietnamese translation.\n'+zh,96)).replace(/^(Vietnamese|Tiếng Việt|越南语)[:：]\s*/i,'').trim()
- rows.push([zh,/[\u3400-\u9fff]/.test(vi)?'':vi])
+ const vi=(await ask('把最后一句中文翻译成越南语。只返回越南语译文。\n中文：我喜欢看书。\n越南语：Tôi thích đọc sách.\n中文：他正在吃饭。\n越南语：Anh ấy đang ăn cơm.\n中文：'+zh+'\n越南语：',Math.min(76,zh.length*3+15),true)).split('\n')[0].replace(/^(Vietnamese|Tiếng Việt|越南语)[:：]\s*/i,'').trim()
+ rows.push([zh,/[\u3400-\u9fff]/.test(vi)||vi.length>zh.length*7+20||!/[À-ỹ]/.test(vi)?'':vi])
  }
  postMessage({rows})
  }catch(e){postMessage({error:/memory|allocation/i.test(String(e))?'Thiếu bộ nhớ. Hãy đóng bớt ứng dụng rồi thử lại.':'Không tải hoặc chạy được AI. Kiểm tra mạng, dung lượng trống và trình duyệt.'})}
