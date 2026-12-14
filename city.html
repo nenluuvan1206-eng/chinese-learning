@@ -8,6 +8,45 @@ window.phoSpeech=(()=>{
    try{engine?.cancel()}catch{}
  }
  function getVoices(){try{return engine?.getVoices()||[]}catch{return []}}
+const cuts={
+rain:[[0,'雨中的朋友','Bạn dưới mưa'],[4,'你也在躲雨吗？','Cậu cũng đang trú mưa à?'],[7,'嗯，我忘了带伞。','Ừ, tớ quên mang ô.'],[10,'那我们一起跳过水坑吧！','Vậy cùng nhảy qua vũng nước nào!'],[16,'你们俩，快过来！','Hai đứa ơi, mau lại đây!'],[20,'这把雨伞很大，','Chiếc ô này rộng lắm,'],[23,'够我们三个人用。','đủ che cho cả ba.'],[25,'那天，他们三个一起回家了。','Hôm ấy, cả ba cùng về nhà.']],
+moon:[[0,'月亮上也能种花吗？','Trên Mặt Trăng cũng trồng hoa được à?'],[4,'试试看吧！','Thử xem nào!'],[7,'我带来了一颗种子。','Tớ mang đến một hạt giống.'],[11,'我有一滴水。','Tớ có một giọt nước.'],[14,'快看，发芽了！','Nhìn kìa, hạt nảy mầm rồi!'],[18,'它长得真快！','Cây lớn nhanh thật!'],[22,'哇，花开了！','Ồ, hoa nở rồi!'],[26,'这是我们的小花园。','Đây là khu vườn nhỏ của chúng mình.']]}
+
+ const clips=new Map(),clean=t=>t.replace(/[\s，。！？、,.!?“”]/gu,'');
+ for(const [key,rows] of Object.entries(cuts))rows.forEach(([start,zh],i)=>{
+   if(key==='rain'&&!i)return;
+   clips.set(clean(zh),[key,start,rows[i+1]?.[0]])
+ });
+ function choose(list,lang){
+   function score(v){
+     const name=v.name||'',locale=v.lang.replaceAll('_','-').toLowerCase();
+     if(/yue|cantonese|粤语|廣東話/i.test(name))return -1;
+     return (locale===lang.toLowerCase()||locale==='zh-hans-cn'?100:0)
+       +(/xiaoxiao|晓晓|hoaimy|hoài my/i.test(name)?45:0)
+       +(/natural|neural|premium|enhanced|自然/i.test(name)?20:0)
+       +(/female|女|xiaoyi|tingting|ting-ting|晓伊|linh/i.test(name)?12:0)
+       +(v.localService?3:0)
+   }
+   return list.filter(v=>score(v)>=0).sort((a,b)=>score(b)-score(a))[0]
+ }
+ function film(j,clip,run){
+   const [key,start,end]=clip,a=j.audio=new Audio();
+   function release(){
+     if(job!==j||j.audio!==a)return false;
+     clearTimeout(j.timer);j.audio=null;
+     a.onerror=a.onended=a.ontimeupdate=a.onloadedmetadata=null;a.pause();a.removeAttribute('src');a.load();return true
+   }
+   function fallback(){if(release())run()}
+   function finish(){if(release()){job=null;j.u.onend?.()}}
+   a.onerror=fallback;a.onended=finish;
+   a.ontimeupdate=()=>{if(end&&a.currentTime>=end)finish()};
+   a.onloadedmetadata=()=>{if(start>=a.duration)return fallback();a.currentTime=start};
+   a.onplaying=()=>{if(job===j&&j.audio===a)clearTimeout(j.timer)};
+   j.timer=setTimeout(fallback,5000);
+   a.src='media/'+key+'.mp4#t='+start+(end?','+end:'');
+   a.playbackRate=Number(j.u.rate)||.85;
+   a.play().catch(()=>{if(!j.paused)fallback()})
+ }
  function speak(u){
    cancel();
    const j=job={u,paused:false}, chunks=u.text.match(/[\s\S]{1,145}(?:[。！？，,.!?\s]|$)|[\s\S]{1,145}/gu)||[];
@@ -42,21 +81,23 @@ window.phoSpeech=(()=>{
          return
        }
        const a=j.audio=new Audio();
-       a.onended=next;a.onerror=()=>{if(j.audio===a)fail()};a.playbackRate=Number(u.rate)||1;
+       a.onended=next;a.onerror=()=>{if(j.audio===a)fail()};a.playbackRate=Number(u.rate)||.85;
        a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl='+(u.lang==='vi-VN'?'vi':u.lang)+'&q='+encodeURIComponent(t);
        j.timer=setTimeout(fail,15000);a.onplaying=()=>clearTimeout(j.timer);
        a.play().catch(()=>{if(!j.paused&&j.audio===a)fail()})
      }
      if(!engine||!window.SpeechSynthesisUtterance||online&&!getVoices().some(v=>v.lang.slice(0,2)===u.lang.slice(0,2)))return remote();
      try{
-       const n=j.native=new SpeechSynthesisUtterance(t);n.lang=u.lang;n.rate=Number(u.rate)||1;
+       const n=j.native=new SpeechSynthesisUtterance(t);n.lang=u.lang;n.rate=Number(u.rate)||.85;
        const list=getVoices().filter(v=>v.lang.slice(0,2)===u.lang.slice(0,2));
-       const v=u.voice||list.find(v=>v.lang===u.lang)||list[0];if(v)n.voice=v;
+       const v=u.voice||choose(list,u.lang);if(v)n.voice=v;
        n.onend=next;n.onerror=remote;n.onstart=()=>{if(job===j){clearTimeout(j.timer);j.timer=setTimeout(remote,Math.max(12000,t.length*700/n.rate))}};
        j.timer=setTimeout(remote,4000);engine.resume();engine.speak(n)
      }catch{remote()}
    }
    j.run=run;
+   const clip=!u.voice&&u.lang==='zh-CN'&&clips.get(clean(u.text));
+   if(clip)return film(j,clip,run);
    if(!engine)run();else j.timer=setTimeout(run,getVoices().length?65:350)
  }
  addEventListener('pagehide',cancel);
@@ -160,7 +201,7 @@ draw();busy=false;idx=i;hint.textContent='Bạn đang ở '+data[i][0];past=[];c
 let past=[],autoCity;function quiz(){clearTimeout(autoCity);
 let d=data[idx],items=d.slice(4).map(v=>v.split('|'))
 place.textContent=d[0]+' · HSK 3 · '+(q+1)+'/3';word.textContent=items[q][0];pin.textContent=items[q][1];feedback.textContent='Chọn nghĩa tiếng Việt';answers.replaceChildren();openApp.textContent=d[2]+' ↗'
-if('phoSpeech' in window){let b=document.createElement('button');b.textContent='▶ Nghe tiếng Trung';b.onclick=()=>{let u=new (window.SpeechSynthesisUtterance||class{constructor(text){this.text=text}})(word.textContent);u.lang='zh-CN';u.onerror=()=>feedback.textContent='Máy chưa phát được giọng Trung';phoSpeech.speak(u)};answers.append(b)}
+if('phoSpeech' in window){let b=document.createElement('button');b.textContent='▶ Nghe tiếng Trung';b.onclick=()=>{let u=new (window.SpeechSynthesisUtterance||class{constructor(text){this.text=text}})(word.textContent);u.lang='zh-CN';u.rate=.85;u.onerror=()=>feedback.textContent='Máy chưa phát được giọng Trung';phoSpeech.speak(u)};answers.append(b)}
 function back(){if(!past.length)return;q=past.pop();quiz()}function before(){let prev=document.createElement('button');prev.textContent='← Câu trước';prev.disabled=!past.length;prev.onclick=back;answers.append(prev)}before();for(let j of [0,1,2].sort(()=>Math.random()-.5)){
 let b=document.createElement('button');b.textContent=items[j][2];answers.append(b);b.onclick=()=>{
 if(j!==q){feedback.textContent='Chưa đúng · '+items[q][2];answers.replaceChildren();before();autoCity=setTimeout(()=>{if(card.open){past.push(q);q=(q+1)%3;quiz()}},1700);return}
