@@ -747,10 +747,56 @@ get('newOpenLink').addEventListener('click',closeFilm)
 get('newVideoFile').addEventListener('change',closeFilm)
 new MutationObserver(()=>{if(get('r').hidden||box.closest('.panel').classList.contains('offPage')||get('cityHome').open)v.pause()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','class','open']})
 })()
-</script><script>(()=>{const frame=document.querySelector('#cityHome iframe');
-function setup(){const d=frame.contentDocument,reset=d?.getElementById('reset3');if(!reset||d.getElementById('fullCity')||!document.fullscreenEnabled||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)return;
-const btn=d.createElement('button');btn.id='fullCity';btn.style.cssText='padding:10px 7px;font-size:12px;margin-left:4px';
-const sync=()=>btn.textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình';
-sync();reset.parentNode.append(btn);document.addEventListener('fullscreenchange',sync);
-btn.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{alert('Hãy mở ứng dụng từ biểu tượng trên màn hình chính để ẩn thanh trình duyệt.')}}}
-frame.addEventListener('load',setup);setup()})()</script></html>
+</script><style>
+#appOptions{width:min(320px,88vw);box-sizing:border-box;background:#102640;color:#effaff;border:1px solid #386077;border-radius:20px;padding:18px;font:15px/1.5 system-ui}
+#appOptions::backdrop{background:#020e20bb}
+#appOptions button{display:block;width:100%;margin:10px 0 0;padding:12px;background:#204362;color:white;border-radius:12px;font-size:15px}
+#appOptions button[hidden]{display:none}
+#appOptions #screenMode{background:#79e4d6;color:#092439}
+#appOptions #leaveApp{color:#ffc3ae}
+body>header{flex-wrap:wrap}
+body>header #pwaInstall[hidden]{display:none}
+</style>
+<dialog id="appOptions" aria-labelledby="optionTitle">
+<strong id="optionTitle">Phố Hoa Ngữ</strong>
+<div id="optionHint" role="status"></div>
+<button id="screenMode">Toàn màn hình</button>
+<button id="installHere">Cài ứng dụng</button>
+<button id="leaveApp">Thoát ứng dụng</button>
+<button id="resumeApp">Quay lại</button>
+</dialog>
+<script>(()=>{
+const by=id=>document.getElementById(id), panel=by('appOptions'),screen=by('screenMode'),hint=by('optionHint'),leave=by('leaveApp'),install=by('installHere'),frame=document.querySelector('#cityHome iframe');
+const guide='Để ẩn thanh địa chỉ, mở trang trong Chrome, chọn ⋮ → Thêm vào màn hình chính → Cài đặt, rồi mở bằng biểu tượng vừa cài.';
+function openOptions(){
+ screen.hidden=leave.hidden=false;hint.textContent='';leave.textContent='Thoát ứng dụng';
+ screen.textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình';
+ install.hidden=by('pwaInstall').hidden||matchMedia('(display-mode: standalone)').matches;
+ panel.showModal()
+}
+function attach(d){
+ const head=d?.querySelector('body>header');if(!head||d.getElementById('phoMenu'))return;
+ const btn=d.createElement('button');btn.id='phoMenu';btn.textContent='☰';btn.setAttribute('aria-label','Menu ứng dụng');
+ btn.style.cssText='flex:none;padding:0;width:38px;height:38px;font:21px system-ui;color:#84e8db;background:#193958;border:0;border-radius:11px;cursor:pointer';
+ btn.onclick=openOptions;head.append(btn);head.style.flexWrap='wrap'
+}
+attach(document);frame.addEventListener('load',()=>attach(frame.contentDocument));attach(frame.contentDocument);
+by('resumeApp').onclick=()=>panel.close();
+install.onclick=()=>{panel.close();by('pwaInstall').click()};
+screen.onclick=async()=>{
+ panel.close();
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{openOptions();hint.textContent=guide}
+};
+leave.onclick=()=>{
+ if(leave.textContent==='Thoát ứng dụng'){
+ hint.textContent='Bạn muốn thoát? Hãy lưu bài đang làm trước khi đóng.';
+ screen.hidden=install.hidden=true;leave.textContent='Xác nhận thoát';return
+ }
+ window.close();
+ hint.textContent='Nếu cửa sổ vẫn mở, nhấn × trên thanh trình duyệt hoặc mở Ứng dụng gần đây rồi vuốt đóng app.';
+ leave.hidden=true;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+};
+panel.addEventListener('close',()=>{screen.hidden=leave.hidden=false})
+})()</script></html>
