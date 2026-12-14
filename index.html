@@ -1874,6 +1874,7 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
 <div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
 <div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm</button><button id="scStop" hidden>■ Dừng</button></div>
+<div class="scRow"><button id="scTest">Kiểm tra micro</button><button hidden id="scSettings">Mở cài đặt</button></div><p class="scNote" id="scGuide" hidden></p>
 <p id="scMsg" role="status"></p>
 <div id="scResult" aria-live="polite"></div>
 <audio controls id="scAudio" hidden></audio>
@@ -1885,6 +1886,47 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+const androidMic=navigator.userAgent.includes('PhoMicAndroid/2'),windowsMic=navigator.userAgent.includes('PhoMicWindows/2')
+const androidWeb=/; wv\)/i.test(navigator.userAgent)
+const micButton=id('scTest'),settingsButton=id('scSettings'),help=id('scGuide')
+const keyboardTip=/Windows/.test(navigator.userAgent)?'Chọn bàn phím tiếng Trung, bấm vào ô nhập rồi nhấn Win + H.':'Chọn bàn phím tiếng Trung, chạm ô nhập rồi nhấn micro trên bàn phím.'
+function guide(){
+ help.hidden=false
+ help.textContent=androidMic?'Chọn Quyền → Micrô → Cho phép khi dùng ứng dụng. Kiểm tra cả công tắc truy cập micro trên điện thoại.':windowsMic?'Trong Cài đặt Windows, bật quyền truy cập micro cho ứng dụng máy tính.':androidWeb?'Nếu không có mục Micro trong quyền ứng dụng, hãy dùng APK 1.1 hoặc mở trang bằng Chrome.':/iPhone|iPad/.test(navigator.userAgent)?'Kiểm tra quyền micro của trình duyệt và quyền micro của trang trong Safari.':'Cho phép micro trong quyền của trình duyệt và quyền của trang Phố Hoa Ngữ, sau đó thử lại.'
+ settingsButton.hidden=!(androidMic||windowsMic)
+}
+settingsButton.onclick=()=>{
+ if(androidMic)window.location.href='phomic://settings'
+ else if(windowsMic)window.chrome?.webview?.postMessage('pho-mic-settings')
+}
+function nativeMic(s,kind){
+ s.native=String(Date.now())
+ window.location.href='phomic://'+kind+'?id='+s.native
+}
+function ready(s){
+ if(session!==s)return
+ end(s);help.hidden=true;settingsButton.hidden=true
+ msg(androidMic?'Đã cấp quyền micro. Bấm Đọc và chấm để luyện.':'Đã mở được micro và tắt sau khi kiểm tra.')
+ if(!androidMic&&!SR){msg('Micro hoạt động. Máy chưa hỗ trợ nhận dạng trực tiếp. '+keyboardTip);id('scAlt').open=true}
+}
+window.addEventListener('phoNativeMic',e=>{
+ const s=session,r=e.detail
+ if(!s?.native||s.native!==r?.token)return
+ if(r.state==='ready')return ready(s)
+ if(r.state==='result'){end(s);compare(r.text);return}
+ fail(s,r.state)
+})
+micButton.onclick=async()=>{
+ if(session)return
+ const s=begin()
+ if(androidMic)return nativeMic(s,'check')
+ if(!navigator.mediaDevices?.getUserMedia){guide();return fail(s,'record')}
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ stream.getTracks().forEach(track=>track.stop())
+ ready(s)
+ }catch(e){fail(s,e.name==='NotAllowedError'||e.name==='SecurityError'?'not-allowed':'audio-capture')}
+}
 function compare(spoken,manual=false){
  const clean=t=>Array.from(t.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
  const x=clean(lines[pos].zh),y=clean(spoken)
@@ -1914,7 +1956,7 @@ function resetAudio(){
  if(url){URL.revokeObjectURL(url);url=''}
 }
 function state(active){
- for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Check','Manual'])id('sc'+key).disabled=active
+ for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Check','Manual','Test','Settings'])id('sc'+key).disabled=active
  id('scStart').hidden=active;id('scStop').hidden=!active
 }
 function end(s,abort=false){
@@ -1944,18 +1986,24 @@ function fail(s,err){
  end(s,true)
  const issues={'not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Thử micro bàn phím hoặc thu để nghe lại.',unsupported:'Trình duyệt chưa hỗ trợ nhận dạng. Dùng micro bàn phím hoặc thu để nghe lại.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
  msg(issues[err]||'Chưa nhận được lời đọc. Thử lại hoặc dùng micro bàn phím.')
- if(['unsupported','network','service-not-allowed'].includes(err))id('scAlt').open=true
+ if(['not-allowed','audio-capture','record','service-not-allowed','timeout'].includes(err))guide()
+ if(['unsupported','network','service-not-allowed'].includes(err)){
+ id('scAlt').open=true
+ msg((err==='network'?'Dịch vụ nhận dạng chưa kết nối. ':'Không có dịch vụ nhận dạng phù hợp. ')+keyboardTip)
+ if(androidWeb&&!androidMic)guide()
+ }
 }
 function begin(){
  id('stop').click();audio.pause();result.replaceChildren();id('scText').textContent=lines[pos].zh;id('scAlt').open=false
  const s=session={}
- state(true);msg('Đang mở micro…')
+ help.hidden=true;settingsButton.hidden=true;state(true);msg('Đang mở micro…')
  s.timer=setTimeout(()=>fail(s,'timeout'),30000)
  return s
 }
 id('scStart').onclick=()=>{
  if(session)return
  const s=begin()
+ if(androidMic)return nativeMic(s,'speak')
  if(!SR)return fail(s,'unsupported')
  try{
  const sr=s.sr=new SR()
@@ -2004,7 +2052,7 @@ id('scStop').onclick=()=>{
  try{s.sr.stop()}catch{fail(s,'no-speech')}
 }
 function leave(){if(!showing)return;clear();id('stop').click();showing=false}
-function checkHidden(){if(document.hidden||document.getElementById('l').hidden||document.getElementById('cityHome').open){if(showing){clear();id('stop').click()}}}
+function checkHidden(){if((document.hidden&&!session?.native)||document.getElementById('l').hidden||document.getElementById('cityHome').open){if(showing){clear();id('stop').click()}}}
 document.addEventListener('visibilitychange',checkHidden)
 window.addEventListener('pagehide',leave)
 new MutationObserver(checkHidden).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open']})
