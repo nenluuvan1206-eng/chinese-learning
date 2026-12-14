@@ -1916,7 +1916,10 @@ return i=>{
  showing=true
  lines=win.phoReadingRows()
  fromSample=!lines.length
- if(fromSample)lines=trial.lessons[0].rows.map(([zh,vi])=>({zh,vi}))
+ if(fromSample){
+ const tones=['Míngtiān wǒ děi qù xuéxiào cānjiā jiāzhǎnghuì.','Wǒ xiǎng xiàng zǔzhǎng qǐng bàn tiān jià.','Zǔzhǎng wèn wǒ xiàwǔ jǐ diǎn néng huílái.','Wǒ shuō liǎng diǎn yǐqián yídìng néng dào.']
+ lines=trial.lessons[0].rows.map(([zh,vi],j)=>({zh,vi,py:tones[j]}))
+}
  pick.replaceChildren(...lines.map((_,j)=>{const opt=make('option',(fromSample?'Mẫu · ':'')+'Câu '+(j+1)+' / '+lines.length);opt.value=String(j);return opt}))
  selectLine(fromSample?0:Math.min(lessonLine,lines.length-1))
 }
