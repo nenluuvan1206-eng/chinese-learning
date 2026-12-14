@@ -411,7 +411,7 @@ document.getElementById('cityHome').close();
 if(key)document.querySelector('nav [data-tab="'+key+'"]').click();
 }
 if(window===window.top && !location.hash.startsWith('#/') && location.hash!=='#study')document.getElementById('cityHome').showModal()
-</script><header><button id="backCity" onclick="document.getElementById('cityHome').showModal()">← Thành phố</button><h1 style="display:flex;align-items:center;gap:6px;white-space:nowrap"><img src="pho-192.png?v=34" width="30" height="30" style="border-radius:8px" alt="">Phố Hoa Ngữ</h1><button id="phoAI" aria-label="Mở trợ lý AI">✦ AI</button><button id="phoMenu">Tài khoản</button></header><nav><button data-tab="v">Từ vựng</button><button data-tab="l">Học viện</button><button data-tab="r">Thư viện</button><button data-tab="s">Sổ từ</button></nav><iframe id="v" title="Ôn tập Excel"></iframe><iframe id="l" title="Luyện viết nghe nói" hidden></iframe><main id="r" hidden><div class="panel"><h2>Học qua video</h2>
+</script><header><button id="backCity" onclick="document.getElementById('cityHome').showModal()">← Thành phố</button><h1 style="display:flex;align-items:center;gap:6px;white-space:nowrap"><img src="pho-192.png?v=34" width="30" height="30" style="border-radius:8px" alt="">Phố Hoa Ngữ</h1><button id="phoAI" aria-label="Mở trợ lý AI">✦ AI</button><button id="phoMenu">Tài khoản</button></header><nav><button data-tab="v">Từ vựng</button><button data-tab="l">Học viện</button><button data-tab="r">Thư viện</button><button data-tab="s">Sổ từ</button></nav><iframe id="v" title="Ôn tập Excel"></iframe><iframe id="l" allow="microphone" title="Luyện viết nghe nói" hidden></iframe><main id="r" hidden><div class="panel"><h2>Học qua video</h2>
 <div id="filmCards">
 <button data-film="rain"><img src="media/rain.jpg" alt=""><small>Tình bạn và thời tiết</small><b>Bạn dưới mưa</b><span>▶ 30 giây</span></button>
 <button data-film="moon"><img src="media/moon.jpg" alt=""><small>Thiên nhiên và vũ trụ</small><b>Mầm xanh trên Mặt Trăng</b><span>▶ 30 giây</span></button>
@@ -1709,6 +1709,7 @@ async function playSample(words,subject){
 }
 custom.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();write.click()}}
 function displayResult(rows,title){
+ lessonLine=0
  hide(saveDemo,true);currentSample=null
  win.phoSpeech?.cancel()
  lastText=id('chinese').value=rows.map(r=>r[0]).join('')
@@ -1747,7 +1748,179 @@ id('chinese').addEventListener('input',()=>{id('selected').textContent='Bài ch�
 for(const h of all('main h2'))h.textContent=h.textContent.replace(/^\d+\.\s*/,'')
 id('chinese').placeholder='Nhập hoặc dán đoạn văn tiếng Trung…'
 id('makePinyin').textContent='Pinyin';id('makeMeaning').textContent='Nghĩa Việt'
-let readerView
+let readerView,lessonLine=0
+const coach=(()=>{
+const panel=parts[2],card=make('div')
+card.id='speakCoach'
+for(const el of panel.children)hide(el,true)
+panel.prepend(card)
+card.innerHTML=`<style>
+#speakCoach{display:grid;gap:9px;text-align:left}
+#speakCoach [hidden],#speakCoach :empty:is(p,div){display:none!important}
+#speakCoach .scRow{display:flex;gap:6px;align-items:center}
+#speakCoach button,#speakCoach select,#speakCoach input{min-width:0;min-height:41px;margin:0;padding:7px 9px;font:600 14px system-ui;border-radius:12px;flex:1;width:0;box-shadow:none}
+#speakCoach select{flex:3}
+#speakCoach .scBox{border:1px solid #32655f;border-radius:15px;padding:12px;background:#10333d}
+#scText{font:500 24px/1.5 system-ui;color:white}
+#scPy{font:14px/1.55 system-ui;color:#80e5d2}
+#scVi{font:15px/1.4 system-ui;color:#d0deeb;margin-top:5px}
+#speakCoach #scStart{flex:2;background:#75e0d4!important;color:#08262b!important}
+#speakCoach #scStop{background:#793d48!important;color:white!important}
+#speakCoach button:disabled{opacity:.5}
+#speakCoach #scMic,#speakCoach #scMsg,#speakCoach summary{font:500 13px/1.45 system-ui;color:#ffc97f;margin:0}
+#speakCoach #scMsg{color:#95e5da}
+#speakCoach #scResult{border:1px solid #35516a;border-radius:13px;padding:10px;font:15px/1.65 system-ui;color:#e5efff;overflow-wrap:anywhere}
+#scResult strong{display:block;color:#8bf0db;font:700 21px/1.6 system-ui}
+#scResult mark{background:#582f39;color:#ffc6ba;border-radius:4px}
+#speakCoach audio{width:100%;height:40px}
+#speakCoach details{background:transparent;padding:6px 0}
+#speakCoach input{width:100%;box-sizing:border-box;font-size:16px;margin:8px 0}
+#speakCoach summary{cursor:pointer}
+#speakCoach .scNote{font:13px/1.45 system-ui;color:#afc5d8;margin:0}
+</style>
+<div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
+<div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
+<div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm điểm</button><button id="scStop" hidden>Dừng</button></div>
+<p id="scMsg" role="status"></p>
+<div id="scResult" aria-live="polite"></div>
+<div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
+<audio controls id="scAudio" hidden></audio>
+<p id="scMic">Nhận dạng có thể gửi âm thanh tới dịch vụ của trình duyệt. Bản thu nghe lại chỉ ở trên máy.</p>
+<details id="scAlt"><summary>Dùng micro bàn phím tiếng Trung</summary><input id="scManual" lang="zh-CN" autocomplete="off" placeholder="Nhấn micro trên bàn phím rồi đọc" aria-label="Lời đọc từ bàn phím"><button id="scCheck">So khớp văn bản</button></details>
+<p class="scNote">Điểm dựa trên chữ máy nghe được, có tính chữ thiếu, thừa và sai. Chưa chấm thanh điệu. Lỗi nhận dạng có thể ảnh hưởng điểm.</p>`
+const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
+let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+function compare(spoken,manual=false){
+ const clean=t=>Array.from(t.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
+ const x=clean(lines[pos].zh),y=clean(spoken)
+ if(!y.length||!x.length){msg('Chưa nghe được lời đọc. Hãy thử lại.');return}
+ if(x.length>500||y.length>500){msg('Câu quá dài. Hãy chia thành câu ngắn hơn.');return}
+ const table=Array.from({length:x.length+1},(_,i)=>Array.from({length:y.length+1},(_,j)=>i+j))
+ for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)table[i][j]=Math.min(table[i-1][j]+1,table[i][j-1]+1,table[i-1][j-1]+Number(x[i-1]!==y[j-1]))
+ let i=x.length,j=y.length
+ const score=Math.round(100*(1-table[i][j]/Math.max(i,j))),diff=[],parts=[]
+ while(i||j){
+ const cost=table[i][j]
+ if(i&&j&&x[i-1]===y[j-1]){parts.unshift(d.createTextNode(x[--i]));j--;continue}
+ if(i&&j&&cost===table[i-1][j-1]+1){diff.unshift(y[--j]+' → '+x[--i]);parts.unshift(make('mark',x[i]))}
+ else if(i&&cost===table[i-1][j]+1){diff.unshift('Thiếu '+x[--i]);parts.unshift(make('mark',x[i]))}
+ else diff.unshift('Thừa '+y[--j])
+ }
+ const sample=make('div','Mẫu · ');sample.append(...parts)
+ result.replaceChildren(make('strong',(manual?'Văn bản':'Lời đọc')+' khớp '+score+'/100'),make('div',(manual?'Đã nhập · ':'Máy nghe · ')+spoken),sample)
+ if(diff.length)result.append(make('div',diff.join(' · ')))
+ msg(diff.length?'Nghe lại câu mẫu và thử đọc lại.':'Khớp toàn bộ chữ trong câu mẫu.')
+}
+function resetAudio(){
+ audio.pause();audio.hidden=true;audio.removeAttribute('src')
+ if(url){URL.revokeObjectURL(url);url=''}
+}
+function state(active){
+ for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Check','Manual'])id('sc'+key).disabled=active
+ id('scStart').hidden=active;id('scStop').hidden=!active
+}
+function end(s,abort=false){
+ if(!s||s!==session)return
+ session=null;clearTimeout(s.timer)
+ if(abort){try{s.sr?.abort()}catch{}try{if(s.rec?.state==='recording')s.rec.stop()}catch{}}
+ s.stream?.getTracks().forEach(t=>t.stop());state(false)
+}
+function clear(){
+ end(session,true);resetAudio();result.replaceChildren();id('scManual').value='';msg('')
+}
+function selectLine(i){
+ clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
+ const p=lines[pos]
+ id('scText').textContent=p.zh;id('scPy').textContent=p.py||win.pinyinPro?.pinyin(p.zh)||'';id('scVi').textContent=p.vi||''
+ if(!fromSample)lessonLine=pos
+}
+pick.onchange=()=>selectLine(+pick.value)
+id('scPrev').onclick=()=>selectLine(pos-1)
+id('scNext').onclick=()=>selectLine(pos+1)
+id('scClear').onclick=clear
+id('scCheck').onclick=()=>compare(id('scManual').value,true)
+id('scListen').onclick=()=>{audio.pause();win.readQueue([lines[pos]],'zh',+id('speed').value,id('voice').value,msg)}
+audio.onplay=()=>id('stop').click()
+function fail(s,err){
+ if(session!==s)return
+ end(s,true)
+ const issues={'not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Thử micro bàn phím hoặc thu để nghe lại.',unsupported:'Trình duyệt chưa hỗ trợ nhận dạng. Dùng micro bàn phím hoặc thu để nghe lại.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
+ msg(issues[err]||'Chưa nhận được lời đọc. Thử lại hoặc dùng micro bàn phím.')
+ if(['unsupported','network','service-not-allowed'].includes(err))id('scAlt').open=true
+}
+function begin(){
+ id('stop').click();audio.pause();result.replaceChildren()
+ const s=session={}
+ state(true);msg('Đang mở micro…')
+ s.timer=setTimeout(()=>fail(s,'timeout'),30000)
+ return s
+}
+id('scStart').onclick=()=>{
+ if(session)return
+ const s=begin()
+ if(!SR)return fail(s,'unsupported')
+ try{
+ const sr=s.sr=new SR()
+ sr.lang='zh-CN';sr.interimResults=true;sr.continuous=false;sr.maxAlternatives=1
+ sr.onstart=()=>{if(session===s)msg('Đang nghe · Đọc câu tiếng Trung ở trên.')}
+ sr.onresult=e=>{
+ if(session!==s)return
+ let text='',final=true
+ for(let n=0;n<e.results.length;n++){text+=e.results[n][0].transcript;final=final&&e.results[n].isFinal}
+ if(!final){msg('Đang nghe · '+text);return}
+ end(s);try{sr.stop()}catch{}compare(text)
+ }
+ sr.onerror=e=>fail(s,e.error)
+ sr.onend=()=>fail(s,'no-speech')
+ sr.start()
+ }catch(e){fail(s,e.name==='NotAllowedError'?'not-allowed':'unsupported')}
+}
+id('scRec').onclick=async()=>{
+ if(session)return
+ const s=begin()
+ resetAudio()
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail(s,'record')
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(session!==s){stream.getTracks().forEach(t=>t.stop());return}
+ s.stream=stream
+ const rec=s.rec=new MediaRecorder(stream),chunks=[]
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ rec.onerror=()=>fail(s,'record')
+ rec.onstop=()=>{
+ if(session!==s)return
+ end(s)
+ if(!chunks.length){msg('Không có âm thanh. Hãy thu lại.');return}
+ url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||chunks[0].type}))
+ audio.src=url;audio.hidden=false;msg('Bấm phát để nghe lại. Bản thu này không được chấm điểm.')
+ }
+ rec.start();msg('Đang thu · Bấm Dừng khi đọc xong. Tối đa 30 giây.')
+ clearTimeout(s.timer);s.timer=setTimeout(()=>{if(session===s&&rec.state==='recording')rec.stop()},30000)
+ }catch(e){fail(s,e.name==='NotAllowedError'?'not-allowed':'audio-capture')}
+}
+id('scStop').onclick=()=>{
+ const s=session;if(!s)return
+ if(s.rec?.state==='recording'){s.rec.stop();return}
+ if(!s.sr){end(s,true);msg('Đã hủy.');return}
+ msg('Đang chờ kết quả…')
+ try{s.sr.stop()}catch{fail(s,'no-speech')}
+}
+function leave(){if(!showing)return;clear();id('stop').click();showing=false}
+function checkHidden(){if(document.hidden||document.getElementById('l').hidden||document.getElementById('cityHome').open){if(showing){clear();id('stop').click()}}}
+document.addEventListener('visibilitychange',checkHidden)
+window.addEventListener('pagehide',leave)
+new MutationObserver(checkHidden).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open']})
+return i=>{
+ if(i!==4){leave();return}
+ showing=true
+ lines=win.phoReadingRows()
+ fromSample=!lines.length
+ if(fromSample)lines=trial.lessons[0].rows.map(([zh,vi])=>({zh,vi}))
+ pick.replaceChildren(...lines.map((_,j)=>{const opt=make('option',(fromSample?'Mẫu · ':'')+'Câu '+(j+1)+' / '+lines.length);opt.value=String(j);return opt}))
+ selectLine(fromSample?0:Math.min(lessonLine,lines.length-1))
+}
+})()
 {
 const article=make('article')
 article.id='phoLesson'
@@ -1805,7 +1978,7 @@ id('lrSave').onclick=()=>{
 for(const op of id('speed').options){const o=make('option',Number(op.value)+'×');o.value=op.value;speed.append(o)}
 speed.onchange=()=>{id('speed').value=speed.value;if(busy)listen(index,true)}
 function highlight(n,scroll=false){
- index=n
+ index=n;lessonLine=n
  Array.from(list.children).forEach((el,i)=>el.setAttribute('aria-current',String(n===i)))
  id('lrCount').textContent=(n+1)+' / '+items.length
  id('lrMeter').firstChild.style.width=(100*(n+1)/items.length)+'%'
@@ -1857,7 +2030,7 @@ function renderReader(){
  const raw=id('chinese').value.trim()
  const same=raw===items.map(i=>i.zh).join('')
  items=win.phoReadingRows()
- if(!same||index>=items.length)index=0
+ index=items.length?Math.min(lessonLine,items.length-1):0
  speed.value=id('speed').value
  const title=id('selected').textContent.trim().replace(' · Chưa kết nối GPT','')
  id('lrTitle').textContent=items.length?(title||'Bài đọc'):'Bài đọc'
@@ -1908,7 +2081,7 @@ main.style.gap='12px';main.style.display=i<6?'grid':'none';main.style.gridTempla
 if(i<6){
  hide(picker,i!==0);hide(right,i===0);blocks.forEach(b=>hide(b,parts.includes(b)?parts.indexOf(b)+2!==i:i!==1));d.defaultView.scrollTo(0,0)
 }
-readerView(i)
+readerView(i);coach(i)
 return i===0&&t?t:routes.l[i+1]
 }
 }else if(k==='r'){
