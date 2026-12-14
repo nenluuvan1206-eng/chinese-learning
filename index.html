@@ -553,7 +553,7 @@ sel.onchange=layout
 function align(){
  const a=appTopics[topicSel.value]
  const idx=dxGroups.findIndex(g=>a&&g.sheet===a.sheet&&g.topic===a.topic&&(!a.hc||a.hc===g.hc))
- sel.selectedIndex=idx
+ sel.selectedIndex=idx;sel.dispatchEvent(new Event("phoSync"))
  layout()
 }
 topicSel.onchange=()=>{topicNote.textContent='';align()}
@@ -1920,12 +1920,26 @@ modal.onclose=()=>{if(window.phoPickerActive===modal)window.phoPickerActive=null
 modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
 let selected
 const clean=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim()
+const groups=[]
+let group
 const items=list.map(([v,t,disabled])=>{
+const sep=el.id==='topic'?' — ':' / '
+const pos=['topic','dxGroup','daGroup'].includes(el.id)?t.indexOf(sep):-1
+if(pos>0){
+ const name=t.slice(0,pos)
+ if(group?.textContent!==name){
+ group=document.createElement('strong');group.textContent=name
+ group.style.cssText='color:#8febe1;font:700 14px system-ui;overflow-wrap:anywhere;margin-top:5px'
+ rows.append(group);groups.push(group)
+ }
+}else group=null
 const b=document.createElement('button')
-b.disabled=disabled===true;b.textContent=t;b.setAttribute('aria-pressed',String(active===v))
+b.disabled=disabled===true;b.textContent=group?t.slice(pos+sep.length):t
+if(group){b.setAttribute('aria-label',t);b.style.cssText='font-size:14px;padding:7px 10px'}
+b.setAttribute('aria-pressed',String(active===v))
 if(active===v)selected=b
 b.onclick=()=>{modal.close();if(el.isConnected)change(v)}
-rows.append(b);return [b,clean(t)]
+rows.append(b);return [b,clean(t),group]
 })
 if(label.startsWith('Excel')||items.length>6||/chủ đề|trang tính/i.test(label)){
 const info=document.createElement('small'),search=document.createElement('input')
@@ -1934,7 +1948,8 @@ search.type='search';search.placeholder='Tìm trong danh sách…';search.setAtt
 rows.before(info,search)
 search.oninput=()=>{
 const term=clean(search.value);let count=0
-for(const [b,text] of items){b.hidden=!text.includes(term);if(!b.hidden)count++}
+for(const g of groups)g.hidden=true
+for(const [b,text,g] of items){b.hidden=!text.includes(term);if(!b.hidden){count++;if(g)g.hidden=false}}
 info.textContent=term?(count?count+' kết quả':'Không có kết quả'):subtitle
 rows.scrollTop=0
 }
@@ -1962,6 +1977,20 @@ if(!t.contains(o)||o.disabled||t.selectedIndex===o.index)return
 t.selectedIndex=o.index
 for(const type of ['input','change'])t.dispatchEvent(new doc.defaultView.Event(type,{bubbles:true}))
 })
+}
+if(typeof HTMLDialogElement!=='undefined'&&HTMLDialogElement.prototype.showModal){
+for(const t of doc.querySelectorAll('select#topic,select#dxGroup,select#daGroup')){
+ const btn=doc.createElement('button')
+ btn.type='button';btn.setAttribute('aria-haspopup','dialog')
+ btn.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:left;background:#203753;color:white;padding:10px;border:1px solid #63809b;border-radius:12px;font:600 14px system-ui'
+ const sync=()=>{btn.disabled=t.disabled||!t.options.length;btn.textContent=(t.selectedOptions[0]?.label||names[t.id])+'  ▾'}
+ btn.onclick=()=>open(t)
+ t.after(btn);t.style.setProperty('display','none','important')
+ btn.id=t.id+'Picker'
+ for(const l of Array.from(t.labels||[]))if(l.htmlFor===t.id)l.htmlFor=btn.id
+ new MutationObserver(sync).observe(t,{attributes:true,childList:true,subtree:true,characterData:true})
+ t.addEventListener('phoSync',sync);t.addEventListener('change',sync);sync()
+}
 }
 let touch=null
 doc.addEventListener('touchstart',e=>{let t=target(e);touch=t&&e.touches.length===1?[t,e.touches[0].clientX,e.touches[0].clientY]:null},{capture:true,passive:true})
