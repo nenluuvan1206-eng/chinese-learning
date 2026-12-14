@@ -1545,13 +1545,13 @@ const fileFields=make('div')
 for(const n of ['academyPair','academyPanel','topic','search','words','count']){
  fileFields.append(id(n))
 }
-fileFields.insertBefore(toolsRow,id('words'))
+fileFields.insertBefore(toolsRow,fileFields.querySelector('#words'))
+picker.prepend(modes,fileFields,custom)
 toolsRow.append(id('random'))
 id('all').textContent='Chọn hết'
 id('random').textContent='Ngẫu nhiên 5'
 picker.querySelector('label[for=search]')?.remove()
 id('search').placeholder='Tìm chữ Hán, pinyin, nghĩa Việt'
-picker.prepend(modes,fileFields,custom)
 modes.append(fileBtn,freeBtn)
 picker.querySelector('.ai-box').hidden=true
 picker.querySelector('.ai-box').style.setProperty('display','none','important')
