@@ -305,4 +305,28 @@ progressUI();answers.replaceChildren();let k=[0,1,2].find(j=>!done[idx*3+j]);let
 function selectTab(){frame.contentDocument?.querySelector('nav [data-tab="'+data[idx][1]+'"]')?.click()}
 frame.onload=selectTab
 openApp.onclick=()=>{card.close();app.hidden=false;if(!frame.hasAttribute('src'))frame.src='index.html';else selectTab()}
+</script><script>
+(()=>{
+const vv=window.visualViewport
+if(!vv)return
+function resizeForTyping(){
+if(vv.scale!==1)return
+const el=document.getElementById('app')||document.body
+const inset=Math.max(0,innerHeight-vv.height)
+if(inset>60){
+el.style.height=vv.height+'px'
+el.style.position=el===document.body?'relative':'fixed'
+el.style.top=vv.offsetTop+'px'
+let field=document.activeElement
+while(field?.tagName==='IFRAME'&&field.contentDocument)field=field.contentDocument.activeElement
+if(field?.matches('input,textarea,[contenteditable=true]')&&!field.closest('dialog'))field.scrollIntoView({block:'nearest'})
+}else if(el.dataset.phoFit){
+for(const k of ['height','position','top'])el.style.removeProperty(k)
+delete el.dataset.phoFit
+}
+if(inset>60)el.dataset.phoFit='1'
+}
+vv.addEventListener('resize',resizeForTyping)
+vv.addEventListener('scroll',resizeForTyping)
+})()
 </script></html>
