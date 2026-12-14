@@ -1,6 +1,11 @@
-<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Phố Hoa Ngữ</title>
+<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(()=>{const ua=navigator.userAgent;if(!/Android/i.test(ua))return;const root=document.documentElement;root.classList.add('pho-android');if(/;\s*wv\b|Version\/4\.0/i.test(ua))root.classList.add('pho-android-webview')})();</script><title>Phố Hoa Ngữ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
+
+:root{--pho-status-top:env(safe-area-inset-top,0px)}
+html.pho-android-webview{--pho-status-top:max(36px,env(safe-area-inset-top,0px))}
+@media (display-mode:standalone){html.pho-android{--pho-status-top:max(36px,env(safe-area-inset-top,0px))}}
+body>header{padding-top:calc(14px + var(--pho-status-top))}
 </style>
 <header><b><i>华</i>　Phố Hoa Ngữ</b><div><span id=level></span><progress id=bar max=30></progress></div></header>
 <p id=hint>Chạm vào một tòa nhà để bắt đầu</p>
