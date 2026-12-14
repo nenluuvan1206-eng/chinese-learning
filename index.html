@@ -1849,17 +1849,39 @@ card.innerHTML=`<style>
 #speakCoach input{width:100%;box-sizing:border-box;font-size:16px;margin:8px 0}
 #speakCoach summary{cursor:pointer}
 #speakCoach .scNote{font:13px/1.45 system-ui;color:#afc5d8;margin:0}
+#speakCoach{gap:7px;max-width:690px;margin:auto}
+#speakCoach .scBox{padding:10px 12px}
+#speakCoach #scText{font-size:clamp(21px,5.8vw,26px)}
+#speakCoach #scText mark{background:#733d37;color:#ffdfc7;border-radius:5px}
+#speakCoach #scPick{font-size:13px;padding:4px 8px;min-height:36px;text-align:center}
+#speakCoach #scPrev,#speakCoach #scNext{min-height:36px;max-width:48px;padding:4px}
+#speakCoach #scListen{flex:1.3}
+#speakCoach #scStop{flex:2}
+#speakCoach #scResult{padding:7px 10px;font-size:14px}
+#speakCoach #scResult strong{font-size:17px}
+#speakCoach #scResult:not(:empty)~#scAlt{margin-top:0}
+#speakCoach #scAlt{border:none;margin:0;padding:3px}
+#speakCoach #scAlt summary{color:#9fbfd5;font-weight:600;padding:6px 0}
+#speakCoach #scAlt .scRow{margin:6px 0}
+#speakCoach #scAlt .scRow button{font-size:13px;padding:5px;min-height:36px}
+#speakCoach #scMic{font-size:12px;color:#b2c6d9}
+#speakCoach #scManual{margin:0}
+#speakCoach #scCheck{max-width:90px}
+#speakCoach:has(#scResult:empty):has(#scAudio[hidden]) #scClear{display:none}
+#speakCoach #scAudio{height:38px}
+body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;margin:0;border:none}
 </style>
 <div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
 <div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
-<div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm điểm</button><button id="scStop" hidden>Dừng</button></div>
+<div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm</button><button id="scStop" hidden>■ Dừng</button></div>
 <p id="scMsg" role="status"></p>
 <div id="scResult" aria-live="polite"></div>
-<div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
 <audio controls id="scAudio" hidden></audio>
-<p id="scMic">Nhận dạng có thể gửi âm thanh tới dịch vụ của trình duyệt. Bản thu nghe lại chỉ ở trên máy.</p>
-<details id="scAlt"><summary>Dùng micro bàn phím tiếng Trung</summary><input id="scManual" lang="zh-CN" autocomplete="off" placeholder="Nhấn micro trên bàn phím rồi đọc" aria-label="Lời đọc từ bàn phím"><button id="scCheck">So khớp văn bản</button></details>
-<p class="scNote">Điểm dựa trên chữ máy nghe được, có tính chữ thiếu, thừa và sai. Chưa chấm thanh điệu. Lỗi nhận dạng có thể ảnh hưởng điểm.</p>`
+<details id="scAlt"><summary>Thu âm, micro bàn phím và cách tính điểm</summary>
+<div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
+<div class="scRow"><input id="scManual" lang="zh-CN" autocomplete="off" placeholder="🎙 Bàn phím tiếng Trung" aria-label="Lời đọc từ bàn phím"><button id="scCheck">So khớp</button></div>
+<p class="scNote">Điểm dựa trên chữ máy nghe được, có tính chữ thiếu, thừa và sai. Chưa chấm thanh điệu. Bản thu nghe lại chỉ ở trên máy.</p></details>
+<p id="scMic">Khi chấm, trình duyệt có thể gửi âm thanh đến dịch vụ nhận dạng.</p>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -1879,10 +1901,13 @@ function compare(spoken,manual=false){
  else if(i&&cost===table[i-1][j]+1){diff.unshift('Thiếu '+x[--i]);parts.unshift(make('mark',x[i]))}
  else diff.unshift('Thừa '+y[--j])
  }
- const sample=make('div','Mẫu · ');sample.append(...parts)
- result.replaceChildren(make('strong',(manual?'Văn bản':'Lời đọc')+' khớp '+score+'/100'),make('div',(manual?'Đã nhập · ':'Máy nghe · ')+spoken),sample)
- if(diff.length)result.append(make('div',diff.join(' · ')))
- msg(diff.length?'Nghe lại câu mẫu và thử đọc lại.':'Khớp toàn bộ chữ trong câu mẫu.')
+ result.replaceChildren(make('strong',(manual?'Văn bản':'Lời đọc')+' khớp '+score+'/100'))
+ if(diff.length){
+ id('scText').replaceChildren(...parts)
+ result.append(make('div',(manual?'Đã nhập · ':'Máy nghe · ')+spoken),make('div',diff.join(' · ')))
+ }else id('scText').textContent=lines[pos].zh
+ msg('')
+ if(manual)id('scAlt').open=false
 }
 function resetAudio(){
  audio.pause();audio.hidden=true;audio.removeAttribute('src')
@@ -1899,7 +1924,7 @@ function end(s,abort=false){
  s.stream?.getTracks().forEach(t=>t.stop());state(false)
 }
 function clear(){
- end(session,true);resetAudio();result.replaceChildren();id('scManual').value='';msg('')
+ end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;id('scManual').value='';msg('')
 }
 function selectLine(i){
  clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
@@ -1922,7 +1947,7 @@ function fail(s,err){
  if(['unsupported','network','service-not-allowed'].includes(err))id('scAlt').open=true
 }
 function begin(){
- id('stop').click();audio.pause();result.replaceChildren()
+ id('stop').click();audio.pause();result.replaceChildren();id('scText').textContent=lines[pos].zh;id('scAlt').open=false
  const s=session={}
  state(true);msg('Đang mở micro…')
  s.timer=setTimeout(()=>fail(s,'timeout'),30000)
@@ -1986,6 +2011,7 @@ new MutationObserver(checkHidden).observe(document.body,{subtree:true,attributes
 return i=>{
  if(i!==4){leave();return}
  showing=true
+ id('scAlt').open=false
  lines=win.phoReadingRows()
  fromSample=!lines.length
  if(fromSample){
