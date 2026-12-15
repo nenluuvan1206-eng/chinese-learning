@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.45"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.46"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -1900,6 +1900,8 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+const localCN=navigator.userAgent.includes('PhoLocal/1')
+if(localCN)id('scMic').textContent='Tiếng Trung · Nhận giọng nói trên máy · Ngừng nói để tự chấm'
 const liveAndroid=navigator.userAgent.includes('PhoMicAndroid/3'),androidMic=liveAndroid||navigator.userAgent.includes('PhoMicAndroid/2'),windowsMic=navigator.userAgent.includes('PhoMicWindows/2')
 const androidWeb=/; wv\)/i.test(navigator.userAgent)
 const settingsButton=id('scSettings'),help=id('scGuide')
@@ -1922,7 +1924,7 @@ function sound(s,n){
 }
 function phase(s,k,t){
  if(session!==s)return
- const labels={opening:'Đang mở mic…',listening:'Đang nghe · Mời bạn đọc',speaking:'Bạn đang nói',processing:'Đang nhận dạng…',external:'Đọc trong cửa sổ Android',record:'Đang thu âm'}
+ const labels={loading:'Đang chuẩn bị tiếng Trung…',opening:'Đang mở mic…',listening:'Đang nghe · Mời bạn đọc',speaking:'Bạn đang nói',processing:'Đang nhận dạng…',external:'Đọc trong cửa sổ Android',record:'Đang thu âm'}
  if(live.dataset.step!==k){live.dataset.step=k;id('scPhase').textContent=labels[k]}
  if(k==='speaking'&&!t&&s.finish){clearTimeout(s.finish);s.finish=null}
  if(t){id('scHeard').textContent=t;karaoke(s,t)}
@@ -1942,7 +1944,7 @@ window.addEventListener('phoNativeMic',e=>{
  if(!s?.native||s.native!==r?.token)return
  if(r.state==='level'){if(live.dataset.step!=='processing')sound(s,(Number(r.text)+2)/12);return}
  if(r.state==='partial')return phase(s,'speaking',r.text)
- if(['opening','listening','speaking','processing','external'].includes(r.state))return phase(s,r.state)
+ if(['loading','opening','listening','speaking','processing','external'].includes(r.state))return phase(s,r.state)
  if(r.state==='ready')return nativeMic(s,'speak')
  if(r.state==='result'){end(s);compare(r.text);return}
  fail(s,r.state)
@@ -2031,7 +2033,7 @@ function fail(s,err){
  end(s,true)
  if(s.last&&['no-speech','timeout'].includes(err)){compare(s.last);msg('Điểm tạm tính theo phần máy đã nghe.');return}
  id('scText').textContent=lines[pos].zh
- const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng rồi đọc lại.',unsupported:'Máy chưa có dịch vụ nhận dạng phù hợp. Thử mở bài bằng Chrome hoặc dùng Phố Hoa Ngữ 1.2.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
+ const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng rồi đọc lại.','local-failed':'Không mở được bộ nhận dạng tiếng Trung. Kiểm tra dung lượng trống rồi mở lại ứng dụng.',unsupported:androidWeb&&!androidMic?'Bản Android này thiếu kết nối mic. Hãy mở Phố Hoa Ngữ 1.3.':androidMic?'Dịch vụ giọng nói Android không khả dụng. Bản 1.3 nhận tiếng Trung trực tiếp trên máy.':'Trình duyệt này chưa hỗ trợ nhận giọng nói. Thử mở bài bằng Chrome.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
  msg(issues[err]||'Chưa nhận được lời đọc. Hãy đọc lại.')
  if(['not-allowed','audio-capture','record','service-not-allowed','timeout'].includes(err))guide()
 }
@@ -2042,7 +2044,7 @@ function begin(){
  live.hidden=false;bars.hidden=true;id('scTime').textContent='';id('scHeard').textContent=''
  for(const bar of bars.children)bar.style.height='4px'
  phase(s,'opening')
- s.timer=setTimeout(()=>fail(s,'timeout'),30000)
+ s.timer=setTimeout(()=>fail(s,'timeout'),localCN?43000:30000)
  return s
 }
 id('scStart').onclick=async()=>{
