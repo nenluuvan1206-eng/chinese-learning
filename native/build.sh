@@ -69,10 +69,16 @@ cat >PhoHoaNgu.csproj <<'EOF'
 <ApplicationIcon>pho.ico</ApplicationIcon><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 <PublishSingleFile>true</PublishSingleFile><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
 </PropertyGroup>
-<ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
+<ItemGroup>
+<EmbeddedResource Include="assets/cn.zip" LogicalName="pho.cn.zip" />
+<EmbeddedResource Include="assets/NOTICE.txt" LogicalName="pho.NOTICE.txt" />
+<EmbeddedResource Include="assets/LICENSE.txt" LogicalName="pho.LICENSE.txt" />
+<PackageReference Include="Vosk" Version="0.3.38"/>
+<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
 </Project>
 EOF
 dotnet publish -c Release -r win-x64 --self-contained true -o publish
+find ~/.nuget/packages/vosk -iname "*.dll" | head -25
 cp publish/PhoHoaNgu.exe ../dist/
 cd ../dist
 file *.exe
