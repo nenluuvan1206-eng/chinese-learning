@@ -1,5 +1,7 @@
 package vn.phohoangu.preview;
 import android.app.*;
+import android.media.*;
+import java.io.*;
 import android.speech.*;
 import android.os.*;
 import android.content.*;
@@ -43,6 +45,79 @@ public class Main extends Activity {
   if(job==null)return;
   if(!allowed||!validPage()){reply("not-allowed","");return;}
   if(!voice){reply("ready","");return;}
+  if(web.getSettings().getUserAgentString().contains("PhoLocal/1")){local=new Local(job);local.start();}else systemSpeech();
+ }
+ volatile Local local;
+ org.vosk.Model model;
+ synchronized org.vosk.Model loadModel() throws Exception{
+  if(model!=null)return model;
+  File dir=new File(getFilesDir(),"cn22");
+  if(!dir.isDirectory()){
+   File tmp=new File(getFilesDir(),"unpacking");
+   try(java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(getAssets().open("cn.zip"))){
+    java.util.zip.ZipEntry e;byte[] buf=new byte[65536];
+    while((e=zip.getNextEntry())!=null){
+     if(e.isDirectory())continue;
+     File out=new File(tmp,e.getName());
+     if(!out.getCanonicalPath().startsWith(tmp.getCanonicalPath()+"/"))throw new IOException();
+     out.getParentFile().mkdirs();
+     try(FileOutputStream w=new FileOutputStream(out)){
+      int n;while((n=zip.read(buf))>0)w.write(buf,0,n);
+     }
+    }
+   }
+   if(!tmp.renameTo(dir))throw new IOException();
+  }
+  return model=new org.vosk.Model(new File(dir,"vosk-model-small-cn-0.22").getPath());
+ }
+ class Local extends Thread{
+  final String token;volatile boolean stopNow;
+  Local(String t){token=t;}
+  void post(String state,String value,boolean done){
+   runOnUiThread(()->{if(local!=this||!token.equals(job))return;
+    if(done)reply(state,value);else emit(state,value);
+   });
+  }
+  public void run(){
+   AudioRecord mic=null;org.vosk.Recognizer rec=null;
+   String finalText="",error="local-failed";
+   try{
+    post("loading","",false);
+    rec=new org.vosk.Recognizer(loadModel(),16000f);
+    if(local!=this)return;
+    error="audio-capture";
+    int size=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+    mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(size,32000));
+    mic.startRecording();
+    if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IOException();
+    post("listening","",false);
+    short[] data=new short[1600];String last="";boolean speech=false;int quiet=0;
+    for(int frame=0;frame<245&&local==this&&!stopNow;frame++){
+     int n=mic.read(data,0,data.length);if(n<=0)throw new IOException();
+     double power=0;for(int k=0;k<n;k++)power+=(double)data[k]*data[k];
+     double rms=Math.sqrt(power/n);
+     post("level",String.valueOf(Math.min(10,Math.log10(1+rms)*4-5)),false);
+     if(rms>220){quiet=0;if(!speech){speech=true;post("speaking","",false);}}else quiet+=n;
+     if(rec.acceptWaveForm(data,n)){
+      String text=new org.json.JSONObject(rec.getResult()).optString("text","").replace(" ","");
+      if(!text.isEmpty()){finalText=text;break;}
+     }else{
+      String t=new org.json.JSONObject(rec.getPartialResult()).optString("partial","").replace(" ","");
+      if(!t.isEmpty()&&!t.equals(last)){last=t;post("partial",t,false);}
+     }
+     if(!last.isEmpty()&&quiet>20800)break;
+     if(last.isEmpty()&&frame>100)break;
+    }
+    if(local!=this)return;
+    mic.stop();post("processing","",false);
+    if(finalText.isEmpty())finalText=new org.json.JSONObject(rec.getFinalResult()).optString("text","").replace(" ","");
+    error="no-speech";
+   }catch(SecurityException e){error="not-allowed";}catch(Exception|LinkageError e){android.util.Log.w("Pho","Speech unavailable",e);}
+   finally{if(mic!=null)mic.release();if(rec!=null)rec.close();}
+   post(finalText.isEmpty()?error:"result",finalText,true);
+  }
+ }
+ void systemSpeech(){
   Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
   i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
   i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"zh-CN");
@@ -61,6 +136,7 @@ public class Main extends Activity {
  }
  SpeechRecognizer engine;
  void release(){
+  local=null;
   if(engine!=null){SpeechRecognizer old=engine;engine=null;old.destroy();}
  }
  class Listener implements RecognitionListener {
@@ -92,7 +168,7 @@ public class Main extends Activity {
    }
   }
  }
- protected void onStop(){if(engine!=null)reply("cancelled","");super.onStop();}
+ protected void onStop(){if(local!=null||engine!=null)reply("cancelled","");super.onStop();}
  protected void onDestroy(){job=null;release();super.onDestroy();}
  void external(Intent i){
   emit("external","");
@@ -109,7 +185,7 @@ public class Main extends Activity {
    v.setPadding(b.left,b.top,b.right,b.bottom);return i;
   });
   WebSettings s=web.getSettings();
-  s.setUserAgentString(s.getUserAgentString()+" PhoMicAndroid/3");
+  s.setUserAgentString(s.getUserAgentString()+" PhoMicAndroid/3 PhoLocal/1");
   s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
@@ -118,6 +194,7 @@ public class Main extends Activity {
      String op=req.getUrl().getHost(),token=req.getUrl().getQueryParameter("id");
      if(token!=null&&token.equals(job)&&"cancel".equals(op)){job=null;release();return true;}
      if(!req.hasGesture())return true;
+     if(token!=null&&token.equals(job)&&"stop".equals(op)&&local!=null){local.stopNow=true;return true;}
      if(token!=null&&token.equals(job)&&"stop".equals(op)&&engine!=null){engine.stopListening();return true;}
      if("settings".equals(op)){
       try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(ActivityNotFoundException ignored){}
