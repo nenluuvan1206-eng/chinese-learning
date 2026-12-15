@@ -1233,6 +1233,7 @@ function address(hash,replace=false){
 if(location.hash!==hash)window.history[replace?'replaceState':'pushState'](null,'',hash)
 }
 function visit(k,i,t=topics[k]||'',replace=false){
+if(k==='l'&&i===5)i=4
 if(k==='v'&&![1,2,3,6].includes(i))t=''
 if(k==='l'&&!t&&panels.l)t=document.getElementById('l').contentDocument.getElementById('topic').selectedOptions[0]?.textContent||''
 if(!panels[k]){if(currentKey!==k){currentKey=k;tab(k)}last[k]=i;topics[k]=t;address('#/'+k+'/'+paths[k][i]+(t?'/'+encodeURIComponent(t):''),replace);return}
@@ -1585,7 +1586,7 @@ function showStudio(i){
  for(const n of ['lsScreen','lsTitle','lsRows','lsControls'])id(n).hidden=i<6
  task.hidden=i<7
  id('lsFilters').hidden=i<6||i===8
- const order=group?[6,7,8]:[0,1,4,5]
+ const order=group?[6,7,8]:[0,1,4]
  tabs.style.gridTemplateColumns='repeat('+order.length+', minmax(0,1fr))'
  tabs.replaceChildren()
  for(const j of order){
@@ -1874,7 +1875,7 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
 <div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
 <div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm</button><button id="scStop" hidden>■ Dừng</button></div>
-<div class="scRow"><button id="scTest">Kiểm tra micro</button><button hidden id="scSettings">Mở cài đặt</button></div><p class="scNote" id="scGuide" hidden></p>
+<button hidden id="scSettings">Mở cài đặt</button><p class="scNote" id="scGuide" hidden></p>
 <p id="scMsg" role="status"></p>
 <div id="scResult" aria-live="polite"></div>
 <audio controls id="scAudio" hidden></audio>
@@ -1888,11 +1889,11 @@ let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const androidMic=navigator.userAgent.includes('PhoMicAndroid/2'),windowsMic=navigator.userAgent.includes('PhoMicWindows/2')
 const androidWeb=/; wv\)/i.test(navigator.userAgent)
-const micButton=id('scTest'),settingsButton=id('scSettings'),help=id('scGuide')
+const settingsButton=id('scSettings'),help=id('scGuide')
 const keyboardTip=/Windows/.test(navigator.userAgent)?'Chọn bàn phím tiếng Trung, bấm vào ô nhập rồi nhấn Win + H.':'Chọn bàn phím tiếng Trung, chạm ô nhập rồi nhấn micro trên bàn phím.'
 function guide(){
  help.hidden=false
- help.textContent=androidMic?'Chọn Quyền → Micrô → Cho phép khi dùng ứng dụng. Kiểm tra cả công tắc truy cập micro trên điện thoại.':windowsMic?'Trong Cài đặt Windows, bật quyền truy cập micro cho ứng dụng máy tính.':androidWeb?'Nếu không có mục Micro trong quyền ứng dụng, hãy dùng APK 1.1 hoặc mở trang bằng Chrome.':/iPhone|iPad/.test(navigator.userAgent)?'Kiểm tra quyền micro của trình duyệt và quyền micro của trang trong Safari.':'Cho phép micro trong quyền của trình duyệt và quyền của trang Phố Hoa Ngữ, sau đó thử lại.'
+ help.textContent=androidMic?'Chọn Quyền → Micrô → Cho phép khi dùng ứng dụng. Kiểm tra cả công tắc truy cập micro trên điện thoại.':windowsMic?'Trong Cài đặt Windows, bật quyền truy cập micro cho ứng dụng máy tính.':androidWeb?'Mở Phố Hoa Ngữ bằng Chrome để cấp quyền micro cho trang.':/iPhone|iPad/.test(navigator.userAgent)?'Kiểm tra quyền micro của trình duyệt và quyền micro của trang trong Safari.':'Cho phép micro trong quyền của trình duyệt và quyền của trang Phố Hoa Ngữ, sau đó thử lại.'
  settingsButton.hidden=!(androidMic||windowsMic)
 }
 settingsButton.onclick=()=>{
@@ -1903,30 +1904,13 @@ function nativeMic(s,kind){
  s.native=String(Date.now())
  window.location.href='phomic://'+kind+'?id='+s.native
 }
-function ready(s){
- if(session!==s)return
- end(s);help.hidden=true;settingsButton.hidden=true
- msg(androidMic?'Đã cấp quyền micro. Bấm Đọc và chấm để luyện.':'Đã mở được micro và tắt sau khi kiểm tra.')
- if(!androidMic&&!SR){msg('Micro hoạt động. Máy chưa hỗ trợ nhận dạng trực tiếp. '+keyboardTip);id('scAlt').open=true}
-}
 window.addEventListener('phoNativeMic',e=>{
  const s=session,r=e.detail
  if(!s?.native||s.native!==r?.token)return
- if(r.state==='ready')return ready(s)
+ if(r.state==='ready')return nativeMic(s,'speak')
  if(r.state==='result'){end(s);compare(r.text);return}
  fail(s,r.state)
 })
-micButton.onclick=async()=>{
- if(session)return
- const s=begin()
- if(androidMic)return nativeMic(s,'check')
- if(!navigator.mediaDevices?.getUserMedia){guide();return fail(s,'record')}
- try{
- const stream=await navigator.mediaDevices.getUserMedia({audio:true})
- stream.getTracks().forEach(track=>track.stop())
- ready(s)
- }catch(e){fail(s,e.name==='NotAllowedError'||e.name==='SecurityError'?'not-allowed':'audio-capture')}
-}
 function compare(spoken,manual=false){
  const clean=t=>Array.from(t.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
  const x=clean(lines[pos].zh),y=clean(spoken)
@@ -1990,7 +1974,8 @@ function fail(s,err){
  if(['unsupported','network','service-not-allowed'].includes(err)){
  id('scAlt').open=true
  msg((err==='network'?'Dịch vụ nhận dạng chưa kết nối. ':'Không có dịch vụ nhận dạng phù hợp. ')+keyboardTip)
- if(androidWeb&&!androidMic)guide()
+ if(androidWeb&&!androidMic)msg('Bản này cần dùng mic bàn phím. '+keyboardTip+' Đọc xong, bấm So khớp.')
+ if(/Android/i.test(navigator.userAgent))id('scManual').focus()
  }
 }
 function begin(){
@@ -2000,12 +1985,17 @@ function begin(){
  s.timer=setTimeout(()=>fail(s,'timeout'),30000)
  return s
 }
-id('scStart').onclick=()=>{
+id('scStart').onclick=async()=>{
  if(session)return
  const s=begin()
  if(androidMic)return nativeMic(s,'speak')
- if(!SR)return fail(s,'unsupported')
+ if(!SR||androidWeb)return fail(s,'unsupported')
  try{
+ if(/Android/i.test(navigator.userAgent)&&navigator.mediaDevices?.getUserMedia){
+ const mic=await navigator.mediaDevices.getUserMedia({audio:true})
+ mic.getTracks().forEach(t=>t.stop())
+ if(session!==s)return
+ }
  const sr=s.sr=new SR()
  sr.lang='zh-CN';sr.interimResults=true;sr.continuous=false;sr.maxAlternatives=1
  sr.onstart=()=>{if(session===s)msg('Đang nghe · Đọc câu tiếng Trung ở trên.')}
@@ -2019,7 +2009,7 @@ id('scStart').onclick=()=>{
  sr.onerror=e=>fail(s,e.error)
  sr.onend=()=>fail(s,'no-speech')
  sr.start()
- }catch(e){fail(s,e.name==='NotAllowedError'?'not-allowed':'unsupported')}
+ }catch(e){fail(s,['NotAllowedError','SecurityError'].includes(e.name)?'not-allowed':/NotReadable|NotFound/.test(e.name)?'audio-capture':'unsupported')}
 }
 id('scRec').onclick=async()=>{
  if(session)return
