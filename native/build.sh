@@ -67,7 +67,7 @@ cat >PhoHoaNgu.csproj <<'EOF'
 <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
 <UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting>
 <ApplicationIcon>pho.ico</ApplicationIcon><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-<PublishSingleFile>true</PublishSingleFile><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+<IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract><PublishSingleFile>true</PublishSingleFile><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
 </PropertyGroup>
 <ItemGroup>
 <EmbeddedResource Include="assets/cn.zip" LogicalName="pho.cn.zip" />
@@ -77,8 +77,14 @@ cat >PhoHoaNgu.csproj <<'EOF'
 <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
 </Project>
 EOF
+dotnet restore -r win-x64
+mkdir -p voice-native
+cp ~/.nuget/packages/vosk/0.3.38/build/lib/win-x64/*.dll voice-native/
+sed -i '/<ItemGroup>/a <Content Include="voice-native/*.dll" Link="%(Filename)%(Extension)" CopyToPublishDirectory="Always" ExcludeFromSingleFile="false" />' PhoHoaNgu.csproj
 dotnet publish -c Release -r win-x64 --self-contained true -o publish
-find ~/.nuget/packages/vosk -iname "*.dll" | head -25
+for dll in libgcc_s_seh-1.dll libwinpthread-1.dll libstdc++-6.dll libvosk.dll; do
+ grep -aFq "$dll" publish/PhoHoaNgu.exe || { echo "Missing $dll";exit 1; }
+done
 cp publish/PhoHoaNgu.exe ../dist/
 cd ../dist
 file *.exe
