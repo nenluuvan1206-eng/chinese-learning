@@ -1,4 +1,9 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.50"><style id="phoSoft">body :is(.muted,.sub,.note,.small,.read-help,.read-status,.hint,.help,.tip,small,[data-hint]),body #speakCoach :is(#scMic,#scMsg,.scNote,.scTip,summary),body :is(input,textarea)::placeholder{
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.51"><style id="phoSoft">
+.phoEmpty{width:100%;border:1px solid #356075;background:linear-gradient(125deg,#113846,#152d48);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.phoEmpty b,.phoEmpty span{width:100%;text-align:left}
+.phoEmpty b{color:#98efda;font-size:17px}
+.phoEmpty .cityLink{min-height:42px}
+body :is(.muted,.sub,.note,.small,.read-help,.read-status,.hint,.help,.tip,small,[data-hint]),body #speakCoach :is(#scMic,#scMsg,.scNote,.scTip,summary),body :is(input,textarea)::placeholder{
 font-family:"Be Vietnam Pro","Nunito Sans",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif!important;font-weight:550!important;letter-spacing:.012em!important;line-height:1.55!important}
 body #speakCoach :is(#scMic,.scNote){color:#bdd8e9!important;font-size:13px!important}
 body :is(input,textarea)::placeholder{color:currentColor;opacity:.72}
@@ -274,7 +279,7 @@ return {getVoices:()=>voices,addEventListener(){},cancel,speak,
  pause(){const j=active;if(!j||j.paused)return;j.paused=true;if(j.node){j.offset+=ctx.currentTime-j.start;j.node.onended=null;j.node.stop();j.node.disconnect();j.node=null}},
  resume(){if(active?.paused){active.paused=false;active.play()}}
 }
-})();</script><dialog id="cityHome" aria-label="Phố Hoa Ngữ"><iframe title="Bản đồ Phố Hoa Ngữ" srcdoc="&lt;!doctype html&gt;&lt;script&gt;window.phoSpeech=parent.phoSpeech&lt;/script&gt;&lt;html lang=&quot;vi&quot;&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Phố Hoa Ngữ&lt;/title&gt;
+})();</script><dialog id="cityHome" aria-label="Phố Hoa Ngữ"><iframe title="Bản đồ Phố Hoa Ngữ" srcdoc="&lt;!doctype html&gt;&lt;script&gt;window.phoSpeech=parent.phoSpeech;addEventListener('DOMContentLoaded',()=>{const soft=document.createElement('style');soft.textContent=parent.document.getElementById('phoSoft').textContent;document.head.append(soft)})&lt;/script&gt;&lt;html lang=&quot;vi&quot;&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Phố Hoa Ngữ&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}body{margin:0;background:#071326;color:#f4f9ff;font:15px system-ui;text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:#101f38}header b{font-size:19px}i{font-style:normal;color:#ffcc76}small{color:#9fb7d6}main{position:relative;width:min(100%, 70svh);aspect-ratio:400/550;margin:auto}canvas{width:100%;height:100%}button,a{font:600 14px system-ui;color:inherit;background:#1c3456;border:1px solid #385679;border-radius:13px;padding:11px;cursor:pointer;text-decoration:none}main button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(11px,3.3vw,15px);padding:6px 10px;background:#0d1934ed;border-color:var(--c);box-shadow:0 4px 12px #04091999}button:hover,.go{background:#76efdb;color:#072138}dialog{background:#11213e;color:white;border:1px solid #405d89;border-radius:22px;width:min(94%,400px);padding:18px}dialog::backdrop{background:#030b1dc9}dialog button{margin:4px}#answers button{width:96%;margin:5px}h1{margin:16px 0 5px}#app{position:fixed;inset:0;background:#101f38;z-index:5}iframe{width:100%;height:calc(100% - 56px);border:none;background:white}#app button{margin:5px}progress{display:block;height:7px;width:110px;accent-color:#6debd9;margin-top:5px}footer{justify-content:center;gap:12px;flex-wrap:wrap}
 canvas{touch-action:pan-y}main{width:min(100%,max(300px,calc((100svh - 218px)*.727)))}#hint{margin:7px}body&gt;div button{padding:6px 14px}footer{gap:7px;padding:9px}footer button{padding:9px;font-size:13px}@media(max-width:720px){header b{font-size:16px}body{font-size:13px}header{padding:8px 4%}footer button,#answers button{font-size:13px}main button{font-size:12px}dialog h1{font-size:26px}}
@@ -1929,9 +1934,43 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <details id="scAlt"><summary>Thu âm và cách tính điểm</summary>
 <div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
 <p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Android 1.4, Windows 1.4 và trình duyệt hỗ trợ đo cao độ và nhịp đọc trên máy. Trình duyệt có thể dùng dịch vụ trực tuyến để nhận chữ. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
-<p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>`
+<p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>
+<style>
+#scJourney{background:linear-gradient(120deg,#103644,#162e49);border:1px solid #33606e;border-radius:16px;padding:12px;display:grid;gap:8px;color:#dcf5fa;font:550 14px/1.45 system-ui}
+#scJourney>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#scJourney b{color:#91ecdb}
+#scJourney progress{width:100%;height:7px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#345169;accent-color:#79ebcf}
+#scJourney progress::-webkit-progress-bar{background:#345169}
+#scJourney progress::-webkit-progress-value{background:linear-gradient(90deg,#53c9bf,#9ff4cc)}
+#scJourney progress:indeterminate{opacity:.6}
+#scJourney #scJump{font:650 13px/1.4 system-ui;background:#204965;color:#b1fff1;padding:8px 12px;min-height:38px;border:1px solid #46828b;width:auto}
+#scJourney #scAdvice{color:#c1d9ea;font-size:13px;flex:1 1 130px}
+</style>
+<section id="scJourney"><div><b id="scCount"></b><span id="scRecent"></span></div>
+<progress id="scProgress" aria-label="Số câu đã chấm trong bài" value="0" max="1"></progress>
+<div><span id="scAdvice"></span><button type="button" id="scJump"></button></div></section>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
+const attempts=new Map()
+let practiceKey=''
+function journey(){
+ const done=attempts.size,lastScore=attempts.get(pos)
+ id('scCount').textContent='Đã luyện '+done+' / '+lines.length+' câu'
+ id('scRecent').textContent=lastScore?'Lần gần nhất · '+lastScore:''
+ const bar=id('scProgress')
+ bar.max=lines.length;bar.value=done
+ const complete=done===lines.length
+ id('scAdvice').textContent=complete?'Bạn đã luyện hết bài! Chọn câu để thử lại.':lastScore?'Tiếp tục với câu chưa luyện nhé.':lines[pos].zh.length>16?'Nghe mẫu rồi ngắt hơi theo từng cụm từ.':'Nghe mẫu rồi thử đọc không nhìn pinyin.'
+ let next=-1
+ for(let j=1;j<lines.length;j++){
+  const k=(pos+j)%lines.length
+  if(!attempts.has(k)){next=k;break}
+ }
+ const jump=id('scJump')
+ jump.hidden=next<0
+ jump.textContent=next<0?'':'Đến câu '+(next+1)+' →'
+ jump.onclick=()=>{if(!session&&next>=0)selectLine(next)}
+}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const localCN=navigator.userAgent.includes('PhoLocal/1')
 if(navigator.userAgent.includes('PhoScore/1'))id('scMic').textContent='Chấm trên máy · Ngừng nói để xem điểm'
@@ -2130,6 +2169,7 @@ function showScores(x,y,pairs,score,features){
  const banner=cheer(total,max)
  banner.append(make('strong',headline))
  result.replaceChildren(banner)
+ attempts.set(pos,total+'/'+max);journey()
  const grid=make('div','','scGrid')
  for(const row of rows){
   const cell=make('div','','scCriterion')
@@ -2179,6 +2219,7 @@ function resetAudio(){
  if(url){URL.revokeObjectURL(url);url=''}
 }
 function state(active){
+ id('scJump').disabled=active
  for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Settings'])id('sc'+key).disabled=active
  id('scStart').hidden=active;id('scStop').hidden=!active
 }
@@ -2200,6 +2241,7 @@ function selectLine(i){
  clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
  const p=lines[pos]
  id('scText').textContent=p.zh;id('scPy').textContent=p.py||win.pinyinPro?.pinyin(p.zh)||'';id('scVi').textContent=p.vi||''
+ journey()
  if(!fromSample)lessonLine=pos
 }
 pick.onchange=()=>selectLine(+pick.value)
@@ -2460,6 +2502,8 @@ return i=>{
  const tones=['Míngtiān wǒ děi qù xuéxiào cānjiā jiāzhǎnghuì.','Wǒ xiǎng xiàng zǔzhǎng qǐng bàn tiān jià.','Zǔzhǎng wèn wǒ xiàwǔ jǐ diǎn néng huílái.','Wǒ shuō liǎng diǎn yǐqián yídìng néng dào.']
  lines=trial.lessons[0].rows.map(([zh,vi],j)=>({zh,vi,py:tones[j]}))
 }
+ const key=JSON.stringify([fromSample,lines.map(row=>row.zh)])
+ if(practiceKey!==key){attempts.clear();practiceKey=key}
  pick.replaceChildren(...lines.map((_,j)=>{const opt=make('option',(fromSample?'Mẫu · ':'')+'Câu '+(j+1)+' / '+lines.length);opt.value=String(j);return opt}))
  selectLine(fromSample?0:Math.min(lessonLine,lines.length-1))
 }
@@ -2653,7 +2697,13 @@ const panel=one('.panel'),heads=all('h2'),units=[[heads[0],id('words')],[heads[1
 display=i=>{
 units.forEach((row,j)=>row.forEach(el=>hide(el,j!==i)))
 hide(id('backup'),i<2);if(i>1)page.append(make('b',routes.s[i+1]))
-if(i<2&&!units[i][1].children.length)page.append(make('span',i?'Chưa có bài đọc đã lưu.':'Chưa có từ đã lưu.'))
+if(i<2&&!units[i][1].children.length){
+ const card=make('div','','phoEmpty')
+ card.append(make('b',i?'Lịch sử đang trống':'Bắt đầu sổ từ của bạn'),make('span',i?'Soạn một bài trong Học viện để luyện đọc.':'Thêm từ bạn muốn ôn hoặc tra từ trong Thư viện.','note'))
+ link(card,i?'Soạn bài →':'Thêm từ →',()=>i?visit('l',1):visit('v',4))
+ link(card,i?'Kho bài':'Tra từ AI',()=>visit('r',i?1:4))
+ page.append(card)
+}
 }
 }
 panels[k]=(i,t)=>{
