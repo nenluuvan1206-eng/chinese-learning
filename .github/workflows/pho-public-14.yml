@@ -1,0 +1,38 @@
+name: Publish verified Phố Hoa Ngữ 1.4 downloads
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pho-public-14.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve exact builds and verify checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 49472128008 -R "$GITHUB_REPOSITORY" -n PhoHoaNgu -D android
+          gh run download 49473494036 -R "$GITHUB_REPOSITORY" -n PhoHoaNgu -D windows
+          mv android/PhoHoaNgu.apk PhoHoaNgu-1.4.apk
+          mv windows/PhoHoaNgu.exe PhoHoaNgu-Windows-1.4.exe
+          echo '33de3e0fbb5c8c5aeab95dcde9a102f65a3522913632be00d3bc41bd7fd728dd  PhoHoaNgu-1.4.apk' > checks
+          echo '5f16f666d9c38f052d936edd1d3279896ae3bd0c7b17ff5928fd7088997cff56  PhoHoaNgu-Windows-1.4.exe' >> checks
+          sha256sum -c checks
+      - name: Publish only the verified APK and EXE
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create pho-v1.4 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Phố Hoa Ngữ 1.4' --notes 'Luyện nói tiếng Trung với phản hồi theo giọng đọc. Chọn APK cho Android 11 trở lên hoặc EXE cho Windows x64. Bản thử nghiệm, điểm luyện nói mang tính tham khảo.' PhoHoaNgu-1.4.apk PhoHoaNgu-Windows-1.4.exe
+      - name: Verify both public downloads without authentication
+        run: |
+          mkdir public
+          cd public
+          for f in PhoHoaNgu-1.4.apk PhoHoaNgu-Windows-1.4.exe; do
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/pho-v1.4/$f" -o "$f"
+          done
+          sha256sum -c ../checks
