@@ -22,6 +22,7 @@ jobs:
           cd work
           curl -fLsS --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip -o assets/cn.zip
           curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt -o assets/LICENSE.txt
+          echo 'vosk-model-small-cn-0.22 and Vosk (Alpha Cephei) under Apache 2.0' > assets/NOTICE.txt
           python3 - <<'PY'
           import struct
           p=open('res/drawable/pho.png','rb').read()
