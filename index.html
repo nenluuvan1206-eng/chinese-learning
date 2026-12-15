@@ -1566,11 +1566,33 @@ studio.innerHTML=`<style>
 #learnStudio.watch #lsRows small,#learnStudio.watch #lsRows .filmPy{margin:0;font-size:14px;line-height:1.28}
 #learnStudio.watch #lsControls{padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
 }
+
+#learnStudio.watch:not(.catalog){position:fixed!important;inset:0;z-index:2147483646;box-sizing:border-box;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#0c1116;border-radius:0;overflow:hidden;color:#eef3f5}
+#learnStudio.watch #lsTitle{display:none!important}
+#learnStudio.watch #lsVideo{height:min(27dvh,360px);background:black}
+#learnStudio.watch #shelfBack{position:absolute;top:6px;left:7px;border-radius:50%;background:#101820bb!important;color:white!important;font:26px/1 system-ui;width:40px;height:40px;padding:0}
+#learnStudio.watch #lsCaption{bottom:22%;font-size:17px;background:#0c1116df;padding:4px 8px}
+#learnStudio.watch #lsFilters{padding:5px 7px;gap:5px;border-bottom:1px solid #203039}
+#learnStudio.watch #lsFilters button,#learnStudio.watch #lsRate{background:#18232c!important;color:#bcd0d6!important;border-radius:24px;border:1px solid #30404b!important;padding:4px 9px;min-height:36px;font-size:13px}
+#learnStudio.watch #lsFilters button[aria-pressed=true]{color:#63d7d3!important;background:#12292f!important;border-color:#357474!important}
+#learnStudio.watch #lsRate{margin-left:auto;width:76px}
+#learnStudio.watch #lsRows{padding:5px 8px;min-height:0}
+#learnStudio.watch #lsRows button{align-items:center;grid-template-columns:51px 1fr;padding:5px 8px;min-height:42px;border:1px solid transparent;border-radius:14px;background:none;box-shadow:none;color:#bdc5cb;font:400 19px/1.25 system-ui}
+#learnStudio.watch #lsRows time{color:#97a3ab;padding:0;font:14px system-ui;font-variant-numeric:tabular-nums}
+#learnStudio.watch #lsRows button[aria-current=true]{background:#172630;border-color:#32575e;box-shadow:inset 3px 0 #50c2bf;color:white;font-weight:650}
+#learnStudio.watch #lsRows button[aria-current=true] time{color:#60ceca;font-weight:700}
+#learnStudio.watch ruby{margin-inline:1px;ruby-align:center}
+#learnStudio.watch rt{font:500 11px/1.1 system-ui;color:inherit}
+#learnStudio.hidePy #lsRows rt{display:none}
+#learnStudio.watch #lsControls{width:min(245px,90%);margin:3px auto 5px;padding:3px 10px;border-radius:40px;background:#1b2933;border:1px solid #30404b}
+#learnStudio.watch #lsControls button{padding:0;width:44px;height:44px;background:transparent;border:none;box-shadow:none;font:22px system-ui;color:white}
+#learnStudio.watch #lsControls #lsPlay{flex:none;background:#55c9c9;color:#07262c;width:50px;height:50px;border-radius:50%}
+@media(max-height:450px){#learnStudio.watch #lsVideo{height:32dvh}#learnStudio.watch #lsControls{margin-block:0;padding-block:0}#learnStudio.watch #lsCaption{bottom:10%}}
 </style>
 <div id="lsTitle"><select id="lsPick" aria-label="Chọn video"><option value="rain">Bạn dưới mưa</option><option value="moon">Mầm xanh trên Mặt Trăng</option></select><select id="lsRate" aria-label="Tốc độ video"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
 <div id="lsScreen"><video controls playsinline preload="metadata" id="lsVideo"></video><div id="lsCaption"></div></div>
-<div id="lsTabs"></div><div id="lsFilters"><button id="lsPy" aria-pressed="true">Pinyin</button><button id="lsVi" aria-pressed="true">Nghĩa Việt</button><button id="lsCap" aria-pressed="true">Chữ trên video</button><span id="lsCount"></span></div><div id="lsRows"></div>
-<div id="lsControls"><button aria-label="Câu trước">❮</button><button aria-label="Nghe lại">↻</button><button id="lsPlay" aria-label="Phát">▶ Phát</button><button aria-label="Câu sau">❯</button></div>`
+<div id="lsTabs"></div><div id="lsFilters"><button id="lsPy" aria-pressed="true">Pinyin</button><button id="lsVi" aria-pressed="true">Nghĩa Việt</button><button id="lsCap" aria-label="Phụ đề trên video" aria-pressed="true">CC</button><span hidden id="lsCount"></span></div><div id="lsRows"></div>
+<div id="lsControls"><button aria-label="Câu trước">❮</button><button aria-label="Nghe lại">↻</button><button id="lsPlay" aria-label="Phát">▶</button><button aria-label="Câu sau">❯</button></div>`
 const cuts={
 rain:[[0,'雨中的朋友','Bạn dưới mưa'],[4,'你也在躲雨吗？','Cậu cũng đang trú mưa à?'],[7,'嗯，我忘了带伞。','Ừ, tớ quên mang ô.'],[10,'那我们一起跳过水坑吧！','Vậy cùng nhảy qua vũng nước nào!'],[16,'你们俩，快过来！','Hai đứa ơi, mau lại đây!'],[20,'这把雨伞很大，','Chiếc ô này rộng lắm,'],[23,'够我们三个人用。','đủ che cho cả ba.'],[25,'那天，他们三个一起回家了。','Hôm ấy, cả ba cùng về nhà.']],
 moon:[[0,'月亮上也能种花吗？','Trên Mặt Trăng cũng trồng hoa được à?'],[4,'试试看吧！','Thử xem nào!'],[7,'我带来了一颗种子。','Tớ mang đến một hạt giống.'],[11,'我有一滴水。','Tớ có một giọt nước.'],[14,'快看，发芽了！','Nhìn kìa, hạt nảy mầm rồi!'],[18,'它长得真快！','Cây lớn nhanh thật!'],[22,'哇，花开了！','Ồ, hoa nở rồi!'],[26,'这是我们的小花园。','Đây là khu vườn nhỏ của chúng mình.']]}
@@ -1595,7 +1617,7 @@ function focusLine(i){
  const b=rows.children[i]
  if(b){
  const a=b.getBoundingClientRect(),r=rows.getBoundingClientRect()
- if(a.top<r.top||a.bottom>r.bottom)rows.scrollTop+=a.top-r.top-4
+ if(a.top<r.top||a.bottom>r.bottom-8)rows.scrollTop+=a.top-r.top-r.height*.25
  }
 
 }
@@ -1608,7 +1630,7 @@ function renderFilm(){
  cuts[film].forEach(([t,zh,vi],i)=>{
  const b=make('button'),z=make('span')
  b.append(make('time','00:'+String(t).padStart(2,'0')),z)
- {z.textContent=zh;z.append(make('span',sounds[film][i],'filmPy'),make('small',vi))}
+ ruby(z,i);z.append(make('small',vi))
  b.onclick=()=>seek(i);rows.append(b)
  })
  focusLine(line)
@@ -1623,10 +1645,11 @@ id('lsPick').onchange=e=>{film=e.target.value;loadFilm()}
 id('lsRate').onchange=e=>{player.defaultPlaybackRate=player.playbackRate=Number(e.target.value)}
 for(const name of ['Py','Vi','Cap']){
  const ctrl=id('ls'+name)
+ try{const pref=localStorage.getItem('filmView'+name);if(pref!==null){studio.classList.toggle('hide'+name,pref==='true');ctrl.setAttribute('aria-pressed',String(pref!=='true'));if(name==='Cap')caption.hidden=pref==='true'}}catch{}
  ctrl.onclick=()=>{
  const off=studio.classList.toggle('hide'+name)
  ctrl.setAttribute('aria-pressed',String(!off))
- if(name==='Cap')caption.hidden=off
+ if(name==='Cap')caption.hidden=off;try{localStorage.setItem('filmView'+name,String(off))}catch{}
  focusLine(line)
  }
 }
@@ -1636,15 +1659,21 @@ player.ontimeupdate=()=>{
  if(i===line)return
  focusLine(i)
 }
-player.onplay=player.onpause=()=>{id('lsPlay').textContent=player.paused?'▶ Phát':'Ⅱ Tạm dừng';id('lsPlay').setAttribute('aria-label',player.paused?'Phát':'Tạm dừng')}
+player.onplay=player.onpause=()=>{id('lsPlay').textContent=player.paused?'▶':'Ⅱ';id('lsPlay').setAttribute('aria-label',player.paused?'Phát':'Tạm dừng')}
 player.onerror=()=>{caption.textContent='Không tải được video. Hãy kiểm tra mạng.'}
 const keys=Array.from(id('lsControls').children)
 keys[0].onclick=()=>seek(line-1);keys[1].onclick=()=>seek(line);keys[2].onclick=()=>player.paused?player.play().catch(()=>{}):player.pause();keys[3].onclick=()=>seek((line+1)%cuts[film].length)
-id('lsControls').prepend(id('lsRate'))
+id('lsFilters').append(id('lsRate'))
+studio.classList.add('hideVi');id('lsVi').setAttribute('aria-pressed','false')
+const cinemaStyle=document.createElement('style')
+cinemaStyle.textContent='iframe#l.filmOpen:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important;z-index:2147483646!important;margin:0!important;padding:0!important;border:none!important}'
+document.head.append(cinemaStyle)
+const frame=document.getElementById('l')
+
 let previous=-1
 const shelves=make('div'),backList=make('button','‹ Kho video')
 shelves.id='shelves';backList.id='shelfBack';backList.type='button'
-studio.prepend(shelves);id('lsTitle').prepend(backList)
+studio.prepend(shelves);id('lsScreen').append(backList);backList.textContent='‹';backList.setAttribute('aria-label','Về kho video')
 let browsing=true,chosenFilm=null
 function catalog(){
  browsing=true;player.pause();visit('l',6)
@@ -1683,7 +1712,7 @@ tracks.forEach(([icon,label,tone,items],n)=>{
 function showStudio(i){
  if(i>6)i=6
  const listing=i===6&&browsing
- studio.classList.toggle('catalog',listing)
+ frame.classList.toggle('filmOpen',i>=6&&!listing);studio.classList.toggle('catalog',listing)
  shelves.hidden=!listing;backList.hidden=i<6||listing
  const group=Number(i>=6)
  if(previous>=0&&previous<6&&group){id('stop').click();if(!id('stopRecognize').disabled)id('stopRecognize').click()}
