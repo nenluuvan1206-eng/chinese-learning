@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.47"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.48"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -1905,7 +1905,7 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <audio controls id="scAudio" hidden></audio>
 <details id="scAlt"><summary>Thu âm và cách tính điểm</summary>
 <div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
-<p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Bản Android 1.4 đo cao độ và nhịp đọc ngay trên máy. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
+<p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Android 1.4, Windows 1.4 và trình duyệt hỗ trợ đo cao độ và nhịp đọc trên máy. Trình duyệt có thể dùng dịch vụ trực tuyến để nhận chữ. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
 <p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
@@ -2063,8 +2063,8 @@ function assess(x,y,pairs,score,features){
  add('Nội dung',20,score/100,'Tính cả chữ thiếu, thừa và sai')
  const duration=aligned?spans[spans.length-1][1]-spans[0][0]:0
  const rate=y.length/duration
- const gap=pauses.reduce((n,p)=>n+Math.max(0,p-.4),0)
- const flow=duration>.3&&y.length>=3&&pauses.length&&!clipped&&y.length>=x.length*.5
+ const gap=(features?.gaps||pauses).reduce((n,p)=>n+Math.max(0,p-.4),0)
+ const flow=duration>.3&&y.length>=3&&(pauses.length||features?.estimated)&&!clipped&&y.length>=x.length*.5
  add('Độ trôi chảy',15,flow?1-gap*2/duration-Math.max(0,1.6-rate)*.25-Math.max(0,rate-6)*.12:null,flow?rate.toFixed(1)+' âm tiết/giây':'Cần một cụm từ dài hơn')
  if(flow&&gap>.3)tips.push('Thử đọc liền mạch hơn giữa các từ.')
  // Compare pitch register for the same lexical tone in both halves.
@@ -2099,7 +2099,8 @@ function showScores(x,y,pairs,score,features){
   grid.append(cell)
  }
  result.append(grid)
- if(max<100)result.append(make('div',features?'— Chưa đủ dữ liệu, không trừ điểm.':'— Đo giọng trực tiếp cần bản Android 1.4 và kết quả cuối.','scNote'))
+ if(features?.estimated)result.append(make('div','Mốc âm tiết ước tính theo vùng có giọng nói.','scNote'))
+ if(max<100)result.append(make('div',features?'— Chưa đủ dữ liệu, không trừ điểm.':'— Chưa đo được âm thanh. Dùng Android 1.4, Windows 1.4 hoặc trình duyệt có mic và nhận giọng nói.','scNote'))
  for(const tip of tips.slice(0,2))result.append(make('div',tip,'scTip'))
  const details=make('details','')
  details.append(make('summary','Căn cứ chấm điểm'))
@@ -2142,6 +2143,9 @@ function end(s,abort=false){
  if(!s||s!==session)return
  session=null;clearTimeout(s.timer);clearTimeout(s.finish);clearInterval(s.clock);live.hidden=true
  if(abort&&liveAndroid&&s.native)window.location.href='phomic://cancel?id='+s.native
+ if(s.pc)winSend(s,'cancel')
+ if(s.processor){s.processor.disconnect();if(s.processor.port)s.processor.port.close();else s.processor.onaudioprocess=null}
+ s.samples=null
  if(s.ctx)s.ctx.close().catch(()=>{})
  if(abort){try{s.sr?.abort()}catch{}try{if(s.rec?.state==='recording')s.rec.stop()}catch{}}
  s.stream?.getTracks().forEach(t=>t.stop());state(false)
@@ -2166,7 +2170,7 @@ function fail(s,err){
  end(s,true)
  if(s.last&&['no-speech','timeout'].includes(err)){compare(s.last);msg('Điểm tạm tính theo phần máy đã nghe.');return}
  id('scText').textContent=lines[pos].zh
- const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng rồi đọc lại.','local-failed':'Không mở được bộ nhận dạng tiếng Trung. Kiểm tra dung lượng trống rồi mở lại ứng dụng.',unsupported:androidWeb&&!androidMic?'Bản Android này thiếu kết nối mic. Hãy mở Phố Hoa Ngữ 1.3.':androidMic?'Dịch vụ giọng nói Android không khả dụng. Bản 1.3 nhận tiếng Trung trực tiếp trên máy.':'Trình duyệt này chưa hỗ trợ nhận giọng nói. Thử mở bài bằng Chrome.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
+ const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng rồi đọc lại.','local-failed':'Không mở được bộ nhận dạng tiếng Trung. Kiểm tra dung lượng trống rồi mở lại ứng dụng.',unsupported:androidWeb&&!androidMic?'Hãy dùng Phố Hoa Ngữ 1.4 để nhận giọng nói trên Android.':androidMic?'Dịch vụ giọng nói Android không khả dụng. Bản 1.4 nhận tiếng Trung trực tiếp trên máy.':'Trình duyệt này chưa hỗ trợ nhận giọng nói. Thử mở bài bằng Chrome.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
  msg(issues[err]||'Chưa nhận được lời đọc. Hãy đọc lại.')
  if(['not-allowed','audio-capture','record','service-not-allowed','timeout'].includes(err))guide()
 }
@@ -2177,20 +2181,151 @@ function begin(){
  live.hidden=false;bars.hidden=true;id('scTime').textContent='';id('scHeard').textContent=''
  for(const bar of bars.children)bar.style.height='4px'
  phase(s,'opening')
- s.timer=setTimeout(()=>fail(s,'timeout'),localCN?43000:30000)
+ s.timer=setTimeout(()=>fail(s,'timeout'),(localCN||desktopCN)?43000:30000)
  return s
 }
+const desktopCN=navigator.userAgent.includes('PhoWinCN/1')&&window.chrome?.webview
+if(desktopCN)id('scMic').textContent='Tiếng Trung · Chấm trên máy · Ngừng nói để xem điểm'
+function framePitch(a){
+ const mean=a.reduce((n,q)=>n+q,0)/200
+ let e=0
+ for(const q of a)e+=(q-mean)**2
+ if(e<200*85**2)return 0
+ const r=new Float64Array(60)
+ let best=0
+ for(let lag=8;lag<=59;lag++){
+  let aa=0,bb=0,ab=0
+  for(let i=0;i<200-lag;i++){
+   const x=a[i]-mean,y=a[i+lag]-mean
+   aa+=x*x;bb+=y*y;ab+=x*y
+  }
+  r[lag]=ab/Math.sqrt(aa*bb+1);best=Math.max(best,r[lag])
+ }
+ for(let k=9;k<59;k++)if(r[k]>.64&&r[k]>=best*.91&&r[k]>r[k-1]&&r[k]>=r[k+1]){
+  const shift=.5*(r[k-1]-r[k+1])/(r[k-1]-2*r[k]+r[k+1])
+  return Math.round(4000/(k+shift))
+ }
+ return 0
+}
+function extract(s,text,words){
+ if(!s.samples||s.count<1600)return
+ const a=new Float32Array(Math.floor(s.count/4)),hz=[],energy=[]
+ let clip=0
+ for(let i=0;i<s.count;i++){
+  const v=s.samples[i];if(Math.abs(v)>=32700)clip++
+  if(i<4*a.length)a[i>>2]+=v/4
+ }
+ for(let i=0;i+200<=a.length;i+=80){
+  const f=a.subarray(i,i+200)
+  hz.push(framePitch(f));energy.push(Math.sqrt(f.reduce((n,v)=>n+v*v,0)/200))
+ }
+ if(words?.length)return {hz,words,clip:clip/s.count}
+ const chars=Array.from(text.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
+ const active=[],threshold=Math.max(85,Math.max(...energy)*.06)
+ for(let i=0;i<hz.length;i++)if(hz[i]&&energy[i]>=threshold)active.push(i)
+ if(!chars.length||active.length<chars.length*3)return
+ const gaps=[]
+ for(let i=1;i<active.length;i++)if(active[i]-active[i-1]>12)gaps.push((active[i]-active[i-1]-1)/50)
+ words=chars.map((word,i)=>{
+  const first=active[Math.floor(i*active.length/chars.length)]
+  const last=active[Math.floor((i+1)*active.length/chars.length)-1]
+  return {word,start:first/50+.02,end:last/50+.045}
+ })
+ return {hz,words,clip:clip/s.count,gaps,estimated:true}
+}
+function winSend(s,op,data=''){desktopCN.postMessage('phoCN|'+s.pc+'|'+op+'|'+data)}
+function stopPC(s){
+ if(s.done||session!==s)return
+ s.done=true;phase(s,'processing');winSend(s,'stop')
+ s.stream?.getTracks().forEach(t=>t.stop())
+}
+function finishText(s,text,words){
+ if(session!==s)return
+ let features
+ try{features=extract(s,text,words)}catch{}
+ end(s);try{s.sr?.stop()}catch{}
+ compare(text,features)
+}
+function feedAudio(s,input,rate){
+ if(session!==s||!s.samples||s.done||s.pc&&!s.ready)return
+ const start=s.count
+ let power=0
+ for(let i=0;i<input.length;i++){
+  s.sum+=input[i];s.n++;s.tick+=16000
+  if(s.tick>=rate){
+   const v=Math.max(-32768,Math.min(32767,Math.round(s.sum*32768/s.n)))
+   if(s.count>=s.samples.length){if(s.pc)stopPC(s);return}
+   s.samples[s.count++]=v;power+=v*v;s.tick-=rate;s.sum=0;s.n=0
+  }
+ }
+ const rms=Math.sqrt(power/Math.max(1,s.count-start))
+ if(live.dataset.step!=='processing')sound(s,Math.max(0,(Math.log10(1+rms)-1.6)/2))
+ if(!s.pc)return
+ if(rms>220){s.silent=0;if(!s.voiced){s.voiced=true;phase(s,'speaking')}}else s.silent+=s.count-start
+ const bytes=new Uint8Array(s.samples.buffer,start*2,(s.count-start)*2)
+ winSend(s,'pcm',btoa(String.fromCharCode(...bytes)))
+ if(s.last&&s.silent>20800||s.count>=400000)stopPC(s)
+}
+async function openAnalysis(s){
+ const AC=window.AudioContext||window.webkitAudioContext
+ if(!AC||!navigator.mediaDevices?.getUserMedia)return false
+ const ctx=s.ctx=new AC()
+ const resumed=ctx.resume().catch(()=>{})
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true},video:false})
+ if(session!==s){stream.getTracks().forEach(t=>t.stop());return false}
+ s.stream=stream
+ await resumed
+ if(session!==s||ctx.state!=='running')return false
+ Object.assign(s,{samples:new Int16Array(480000),sum:0,n:0,count:0,tick:0,silent:0})
+ const source=ctx.createMediaStreamSource(stream),sink=ctx.createGain()
+ sink.gain.value=0;sink.connect(ctx.destination)
+ let processor
+ if(ctx.audioWorklet&&window.AudioWorkletNode){
+  const script="class PhoInput extends AudioWorkletProcessor{constructor(){super();this.a=new Float32Array(4096);this.i=0}process(inputs){const f=inputs[0][0];if(f)for(const v of f){this.a[this.i++]=v;if(this.i===4096){this.port.postMessage(this.a);this.i=0}}return true}}registerProcessor('pho-input',PhoInput)"
+  const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
+  try{
+   await ctx.audioWorklet.addModule(url)
+   processor=new AudioWorkletNode(ctx,'pho-input')
+   processor.port.onmessage=e=>feedAudio(s,e.data,ctx.sampleRate)
+  }catch{}finally{URL.revokeObjectURL(url)}
+ }
+ if(session!==s)return false
+ if(!processor){
+  processor=ctx.createScriptProcessor(4096,1,1)
+  processor.onaudioprocess=e=>feedAudio(s,e.inputBuffer.getChannelData(0),ctx.sampleRate)
+ }
+ s.processor=processor;source.connect(processor);processor.connect(sink)
+ return true
+}
+if(desktopCN)desktopCN.addEventListener('message',event=>{
+ const s=session
+ if(!s?.pc||event.data?.phoVoice!==s.pc)return
+ const v=event.data.value
+ if(v==='ready'){s.ready=true;phase(s,'listening');return}
+ if(v==='failed')return fail(s,'local-failed')
+ try{
+  const r=JSON.parse(v)
+  if(typeof r.partial==='string'){if(r.partial&&!s.done)phase(s,'speaking',r.partial.replace(/\s/g,''));return}
+  const text=(r.text||'').replace(/\s/g,'')
+  if(text)finishText(s,text,r.result)
+  else fail(s,'no-speech')
+ }catch{fail(s,'local-failed')}
+})
 id('scStart').onclick=async()=>{
  if(session)return
  const s=begin()
  karaoke(s)
  if(androidMic){if(!liveAndroid)phase(s,'external');return nativeMic(s,'speak')}
- if(!SR||androidWeb)return fail(s,'unsupported')
+ if(!desktopCN&&(!SR||androidWeb))return fail(s,'unsupported')
  try{
- if(/Android/i.test(navigator.userAgent)&&navigator.mediaDevices?.getUserMedia){
- const mic=await navigator.mediaDevices.getUserMedia({audio:true})
- mic.getTracks().forEach(t=>t.stop())
+ let capture=false
+ try{capture=await openAnalysis(s)}catch(e){
+ if(desktopCN||e.name==='NotAllowedError'||e.name==='SecurityError')throw e
+ }
  if(session!==s)return
+ if(desktopCN){
+ if(!capture)return fail(s,'audio-capture')
+ s.pc=String(Date.now());phase(s,'loading');winSend(s,'start');return
  }
  const sr=s.sr=new SR()
  sr.lang='zh-CN';sr.interimResults=true;sr.continuous=false;sr.maxAlternatives=1
@@ -2202,9 +2337,21 @@ id('scStart').onclick=async()=>{
  let text='',final=true
  for(let n=0;n<e.results.length;n++){text+=e.results[n][0].transcript;final=final&&e.results[n].isFinal}
  if(!final){phase(s,'speaking',text);return}
- end(s);try{sr.stop()}catch{}compare(text)
+ finishText(s,text)
  }
- sr.onerror=e=>fail(s,e.error)
+ sr.onerror=e=>{
+ if(session!==s)return
+ if(e.error==='audio-capture'&&s.stream&&!s.retried){
+ s.retried=true;sr.onend=null;s.stream.getTracks().forEach(t=>t.stop());s.samples=null
+ if(s.processor){s.processor.disconnect();s.processor=null}
+ s.ctx?.close().catch(()=>{});s.ctx=null
+ setTimeout(()=>{if(session!==s)return
+ try{sr.onend=()=>fail(s,'no-speech');sr.start()}catch{fail(s,'audio-capture')}
+ },300)
+ return
+ }
+ fail(s,e.error)
+ }
  sr.onend=()=>fail(s,'no-speech')
  sr.start()
  }catch(e){fail(s,['NotAllowedError','SecurityError'].includes(e.name)?'not-allowed':/NotReadable|NotFound/.test(e.name)?'audio-capture':'unsupported')}
@@ -2247,6 +2394,7 @@ id('scRec').onclick=async()=>{
 id('scStop').onclick=()=>{
  const s=session;if(!s)return
  if(s.rec?.state==='recording'){s.rec.stop();return}
+ if(s.pc&&s.ready&&!s.done)return stopPC(s)
  if(liveAndroid&&s.native&&['listening','speaking'].includes(live.dataset.step)){
  window.location.href='phomic://stop?id='+s.native;phase(s,'processing');return
  }
