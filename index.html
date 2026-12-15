@@ -1588,6 +1588,36 @@ studio.innerHTML=`<style>
 #learnStudio.watch #lsControls button{padding:0;width:44px;height:44px;background:transparent;border:none;box-shadow:none;font:22px system-ui;color:white}
 #learnStudio.watch #lsControls #lsPlay{flex:none;background:#55c9c9;color:#07262c;width:50px;height:50px;border-radius:50%}
 @media(max-height:450px){#learnStudio.watch #lsVideo{height:32dvh}#learnStudio.watch #lsControls{margin-block:0;padding-block:0}#learnStudio.watch #lsCaption{bottom:10%}}
+
+#learnStudio.watch:not(.catalog){background:#0c1116;isolation:isolate}
+#learnStudio.watch #lsScreen{background:#000}
+#learnStudio.watch #lsVideo{height:min(56.25vw,28dvh,380px);min-height:115px}
+#learnStudio.watch #lsScreen button{position:absolute;top:6px;z-index:2;background:#101820cc!important;color:white!important;display:grid;place-items:center;height:40px;min-height:40px;width:40px;padding:0;border-radius:50%;border:1px solid #ffffff24!important}
+#learnStudio.watch #lsCap{right:8px;font:bold 13px system-ui}
+#learnStudio.watch #lsCap[aria-pressed=true]{color:#73e3db!important}
+#learnStudio.watch #lsCaption{bottom:max(26%,44px);font-size:clamp(15px,4.5vw,21px);max-width:95%;border-radius:9px;background:#080f16dc}
+#learnStudio.watch #lsFilters{gap:5px;padding:6px 8px;background:#0e151c}
+#learnStudio.watch #lsFilters button,#learnStudio.watch #lsRate{font:600 clamp(12px,3.4vw,14px) system-ui;padding:4px clamp(6px,2vw,13px);min-height:38px}
+#learnStudio.watch #lsRate{width:72px;padding:2px 4px}
+#learnStudio.watch #lsRows button{width:100%;grid-template-columns:50px minmax(0,1fr);box-sizing:border-box;transition:background .15s;min-height:43px;line-height:1.32}
+#learnStudio.watch #lsRows button span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#learnStudio.watch #lsRows button small{color:#aac1ce;line-height:1.32;margin:2px 0 0;font-size:14px}
+#learnStudio.watch #lsRows rt{font-size:11.5px}
+#learnStudio.watch #lsControls{box-sizing:border-box;margin:4px auto 7px;box-shadow:0 5px 15px #0004}
+#learnStudio.watch #lsControls button{display:grid;place-items:center}
+#learnStudio.watch button:active:not(:disabled){filter:brightness(1.25)}
+#learnStudio.watch button:focus-visible{outline:2px solid #65cec8;outline-offset:-2px}
+#learnStudio.watch #lsFollow{position:absolute;bottom:calc(74px + env(safe-area-inset-bottom));right:12px;z-index:3;background:#164143;color:#abfff6;border:1px solid #38918b;box-shadow:0 4px 14px #0006}
+@media(max-width:350px){#learnStudio.watch #lsFilters{gap:3px;padding:4px}#learnStudio.watch #lsFilters button{padding:3px 5px}#learnStudio.watch #lsRate{width:64px}}
+@media(orientation:landscape) and (min-width:650px) and (max-height:540px){
+#learnStudio.watch:not(.catalog){display:grid;grid-template-columns:49% 51%;grid-template-rows:auto minmax(0,1fr) auto}
+#learnStudio.watch #lsScreen{grid-area:1/1/4/2;min-height:0}
+#learnStudio.watch #lsVideo{height:100%;min-height:0}
+#learnStudio.watch #lsFilters{grid-area:1/2;gap:3px;padding:4px}
+#learnStudio.watch #lsFilters button{font-size:12px;padding:4px 6px}
+#learnStudio.watch #lsRows{grid-area:2/2}
+#learnStudio.watch #lsControls{grid-area:3/2}
+}
 </style>
 <div id="lsTitle"><select id="lsPick" aria-label="Chọn video"><option value="rain">Bạn dưới mưa</option><option value="moon">Mầm xanh trên Mặt Trăng</option></select><select id="lsRate" aria-label="Tốc độ video"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
 <div id="lsScreen"><video controls playsinline preload="metadata" id="lsVideo"></video><div id="lsCaption"></div></div>
@@ -1601,7 +1631,28 @@ const sounds={
 rain:['yǔ zhōng de péng you','nǐ yě zài duǒ yǔ ma','èn wǒ wàng le dài sǎn','nà wǒ men yì qǐ tiào guò shuǐ kēng ba','nǐ men liǎ kuài guò lái','zhè bǎ yǔ sǎn hěn dà','gòu wǒ men sān ge rén yòng','nà tiān tā men sān ge yì qǐ huí jiā le'],
 moon:['yuè liang shàng yě néng zhòng huā ma','shì shi kàn ba','wǒ dài lái le yì kē zhǒng zi','wǒ yǒu yì dī shuǐ','kuài kàn fā yá le','tā zhǎng de zhēn kuài','wa huā kāi le','zhè shì wǒ men de xiǎo huā yuán']}
 const player=id('lsVideo'),rows=id('lsRows'),tabs=id('lsTabs'),caption=id('lsCaption')
-let film='rain',line=0
+let film='rain',line=0,repeatLine=false,manualUntil=0
+const loopButton=make('button','Lặp câu'),followButton=make('button','↓ Câu đang phát')
+followButton.id='lsFollow';followButton.hidden=true
+studio.append(followButton)
+id('lsScreen').append(id('lsCap'))
+id('lsFilters').append(loopButton)
+function setLoop(on){repeatLine=on;loopButton.setAttribute('aria-pressed',String(on));loopButton.textContent=on?'Đang lặp':'Lặp câu'}
+setLoop(false)
+loopButton.onclick=()=>{setLoop(!repeatLine);if(repeatLine)seek(line)}
+let followTimer
+function resumeFollow(){manualUntil=0;clearTimeout(followTimer);followButton.hidden=true;focusLine(line)}
+followButton.onclick=resumeFollow
+function holdScroll(){
+ manualUntil=Date.now()+5500;followButton.hidden=false
+ clearTimeout(followTimer);followTimer=setTimeout(resumeFollow,5600)
+}
+for(const ev of ['touchmove','wheel'])rows.addEventListener(ev,holdScroll,{passive:true})
+function filmIcon(button,path){
+ button.innerHTML='<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+}
+function playIcon(){filmIcon(id('lsPlay'),player.paused?'M7 4L20 12L7 20Z':'M8 5V19M16 5V19');if(player.paused)id('lsPlay').firstChild.setAttribute('fill','currentColor')}
+
 function ruby(el,i){
  const py=sounds[film][i].split(' ')
  for(const ch of cuts[film][i][1]){
@@ -1615,13 +1666,14 @@ function focusLine(i){
  keys[0].disabled=!i;keys[3].disabled=i===cuts[film].length-1
  Array.from(rows.children).forEach((b,j)=>b.setAttribute('aria-current',String(i===j)))
  const b=rows.children[i]
- if(b){
+ if(b&&Date.now()>=manualUntil){
  const a=b.getBoundingClientRect(),r=rows.getBoundingClientRect()
  if(a.top<r.top||a.bottom>r.bottom-8)rows.scrollTop+=a.top-r.top-r.height*.25
  }
 
 }
 function seek(i){
+ manualUntil=0;followButton.hidden=true;clearTimeout(followTimer)
  i=Math.max(0,Math.min(i,cuts[film].length-1))
  focusLine(i);player.currentTime=cuts[film][i][0];player.play().catch(()=>{})
 }
@@ -1636,6 +1688,7 @@ function renderFilm(){
  focusLine(line)
 }
 function loadFilm(){
+ setLoop(false);manualUntil=0;followButton.hidden=true;clearTimeout(followTimer)
  player.pause();line=0;player.poster='media/'+film+'.jpg';player.src='media/'+film+'.mp4'
  id('lsPick').value=film
  player.defaultPlaybackRate=player.playbackRate=Number(id('lsRate').value)
@@ -1656,14 +1709,22 @@ for(const name of ['Py','Vi','Cap']){
 player.ontimeupdate=()=>{
  const list=cuts[film];let i=0
  while(list[i+1]&&player.currentTime>=list[i+1][0])i++
+ if(repeatLine&&!player.seeking&&!player.paused&&i===line+1){player.currentTime=list[line][0];return}
  if(i===line)return
  focusLine(i)
 }
-player.onplay=player.onpause=()=>{id('lsPlay').textContent=player.paused?'▶':'Ⅱ';id('lsPlay').setAttribute('aria-label',player.paused?'Phát':'Tạm dừng')}
+player.onended=()=>{if(repeatLine&&studio.classList.contains('watch')&&!studio.classList.contains('catalog'))seek(line)}
+player.onplay=player.onpause=()=>{playIcon();id('lsPlay').setAttribute('aria-label',player.paused?'Phát':'Tạm dừng')}
 player.onerror=()=>{caption.textContent='Không tải được video. Hãy kiểm tra mạng.'}
 const keys=Array.from(id('lsControls').children)
 keys[0].onclick=()=>seek(line-1);keys[1].onclick=()=>seek(line);keys[2].onclick=()=>player.paused?player.play().catch(()=>{}):player.pause();keys[3].onclick=()=>seek((line+1)%cuts[film].length)
+filmIcon(keys[0],'M6 5V19M18 5L9 12L18 19Z')
+filmIcon(keys[1],'M11 3L7 7L11 11M7 7H14A7 7 0 1 1 6 16')
+filmIcon(keys[3],'M18 5V19M6 5L15 12L6 19Z')
+playIcon()
 id('lsFilters').append(id('lsRate'))
+try{const savedRate=localStorage.getItem('filmSpeed');if(Array.from(id('lsRate').options).some(o=>o.value===savedRate))id('lsRate').value=savedRate}catch{}
+id('lsRate').addEventListener('change',()=>{try{localStorage.setItem('filmSpeed',id('lsRate').value)}catch{}})
 studio.classList.add('hideVi');id('lsVi').setAttribute('aria-pressed','false')
 const cinemaStyle=document.createElement('style')
 cinemaStyle.textContent='iframe#l.filmOpen:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important;z-index:2147483646!important;margin:0!important;padding:0!important;border:none!important}'
@@ -1673,7 +1734,7 @@ const frame=document.getElementById('l')
 let previous=-1
 const shelves=make('div'),backList=make('button','‹ Kho video')
 shelves.id='shelves';backList.id='shelfBack';backList.type='button'
-studio.prepend(shelves);id('lsScreen').append(backList);backList.textContent='‹';backList.setAttribute('aria-label','Về kho video')
+studio.prepend(shelves);id('lsScreen').append(backList);filmIcon(backList,'M15 5L8 12L15 19');backList.setAttribute('aria-label','Về kho video')
 let browsing=true,chosenFilm=null
 function catalog(){
  browsing=true;player.pause();visit('l',6)
@@ -1712,6 +1773,7 @@ tracks.forEach(([icon,label,tone,items],n)=>{
 function showStudio(i){
  if(i>6)i=6
  const listing=i===6&&browsing
+ if(listing||i<6){clearTimeout(followTimer);followButton.hidden=true;manualUntil=0;setLoop(false)}
  frame.classList.toggle('filmOpen',i>=6&&!listing);studio.classList.toggle('catalog',listing)
  shelves.hidden=!listing;backList.hidden=i<6||listing
  const group=Number(i>=6)
