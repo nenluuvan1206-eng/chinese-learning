@@ -70,6 +70,32 @@ public class Main extends Activity {
   }
   return model=new org.vosk.Model(new File(dir,"vosk-model-small-cn-0.22").getPath());
  }
+ static class Pitch {
+  // Downsample to 4 kHz and estimate F0 every 20 ms from a 50 ms frame.
+  final double[] data=new double[100000];
+  int used,clipped,total;
+  void add(short[] pcm,int n){
+   for(int i=0;i<n;i++){if(Math.abs((int)pcm[i])>=32700)clipped++;total++;}
+   for(int i=0;i+3<n&&used<data.length;i+=4)data[used++]=(pcm[i]+pcm[i+1]+pcm[i+2]+pcm[i+3])*0.25;
+  }
+  int hz(int start){
+   double mean=0,energy=0;
+   for(int i=0;i<200;i++)mean+=data[start+i];mean/=200;
+   for(int i=0;i<200;i++){double v=data[start+i]-mean;energy+=v*v;}
+   if(energy<200*85*85)return 0;
+   double[] r=new double[60];double best=0;
+   for(int lag=8;lag<=59;lag++){
+    double ab=0,aa=0,bb=0;
+    for(int i=0;i<200-lag;i++){double a=data[start+i]-mean,b=data[start+i+lag]-mean;ab+=a*b;aa+=a*a;bb+=b*b;}
+    r[lag]=ab/Math.sqrt(aa*bb+1);if(r[lag]>best)best=r[lag];
+   }
+   for(int k=9;k<59;k++)if(r[k]>.64&&r[k]>=best*.91&&r[k]>r[k-1]&&r[k]>=r[k+1]){
+    double shift=.5*(r[k-1]-r[k+1])/(r[k-1]-2*r[k]+r[k+1]);
+    return (int)Math.round(4000/(k+shift));
+   }
+   return 0;
+  }
+ }
  class Local extends Thread{
   final String token;volatile boolean stopNow;
   Local(String t){token=t;}
@@ -84,6 +110,8 @@ public class Main extends Activity {
    try{
     post("loading","",false);
     rec=new org.vosk.Recognizer(loadModel(),16000f);
+    rec.setWords(true);
+    Pitch pitch=new Pitch();org.json.JSONObject decoded=null;
     if(local!=this)return;
     error="audio-capture";
     int size=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
@@ -94,12 +122,13 @@ public class Main extends Activity {
     short[] data=new short[1600];String last="";boolean speech=false;int quiet=0;
     for(int frame=0;frame<245&&local==this&&!stopNow;frame++){
      int n=mic.read(data,0,data.length);if(n<=0)throw new IOException();
+     pitch.add(data,n);
      double power=0;for(int k=0;k<n;k++)power+=(double)data[k]*data[k];
      double rms=Math.sqrt(power/n);
      post("level",String.valueOf(Math.min(10,Math.log10(1+rms)*4-5)),false);
      if(rms>220){quiet=0;if(!speech){speech=true;post("speaking","",false);}}else quiet+=n;
      if(rec.acceptWaveForm(data,n)){
-      String text=new org.json.JSONObject(rec.getResult()).optString("text","").replace(" ","");
+      decoded=new org.json.JSONObject(rec.getResult());String text=decoded.optString("text","").replace(" ","");
       if(!text.isEmpty()){finalText=text;break;}
      }else{
       String t=new org.json.JSONObject(rec.getPartialResult()).optString("partial","").replace(" ","");
@@ -110,7 +139,15 @@ public class Main extends Activity {
     }
     if(local!=this)return;
     mic.stop();post("processing","",false);
-    if(finalText.isEmpty())finalText=new org.json.JSONObject(rec.getFinalResult()).optString("text","").replace(" ","");
+    if(finalText.isEmpty()){decoded=new org.json.JSONObject(rec.getFinalResult());finalText=decoded.optString("text","").replace(" ","");}
+    if(!finalText.isEmpty()&&decoded!=null)try{
+     org.json.JSONArray f=new org.json.JSONArray();
+     for(int i=0;i+200<=pitch.used;i+=80)f.put(pitch.hz(i));
+     org.json.JSONObject features=new org.json.JSONObject();
+     features.put("words",decoded.optJSONArray("result"));features.put("hz",f);
+     features.put("clip",pitch.clipped/(double)Math.max(1,pitch.total));
+     post("features",features.toString(),false);
+    }catch(Exception ignored){}
     error="no-speech";
    }catch(SecurityException e){error="not-allowed";}catch(Exception|LinkageError e){android.util.Log.w("Pho","Speech unavailable",e);}
    finally{if(mic!=null)mic.release();if(rec!=null)rec.close();}
@@ -185,7 +222,7 @@ public class Main extends Activity {
    v.setPadding(b.left,b.top,b.right,b.bottom);return i;
   });
   WebSettings s=web.getSettings();
-  s.setUserAgentString(s.getUserAgentString()+" PhoMicAndroid/3 PhoLocal/1");
+  s.setUserAgentString(s.getUserAgentString()+" PhoMicAndroid/3 PhoLocal/1 PhoScore/1");
   s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
