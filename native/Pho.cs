@@ -67,7 +67,7 @@ class Pho : Form {
  var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PhoHoaNgu","WebView"));
  await view.EnsureCoreWebView2Async(env);
  var core=view.CoreWebView2;
- core.Settings.UserAgent+=" PhoMicWindows/2 PhoWinCN/1";
+ core.Settings.UserAgent+=" PhoMicWindows/2 PhoWinCN/1 PhoExcel/1";
  core.Settings.IsStatusBarEnabled=false;
  bool approved=false;
  core.PermissionRequested+=(s,e)=>{
@@ -84,7 +84,30 @@ class Pho : Form {
    }finally{def.Complete();}
   }));
  };
+ bool selectingExcel=false;
  core.WebMessageReceived+=async (s,e)=>{
+  if(e.WebMessageAsJson=="\"pho-excel-open\"" && !selectingExcel && e.Source.StartsWith(Root,StringComparison.Ordinal) && core.Source==e.Source){
+   selectingExcel=true;
+   var originPage=e.Source;
+   BeginInvoke(new Action(async ()=>{
+    void Reply(object data){
+     if(!IsDisposed && !view.IsDisposed && core.Source==originPage)
+      core.PostWebMessageAsJson(JsonSerializer.Serialize(data));
+    }
+    try{
+     using var picker=new OpenFileDialog{Title="Chọn bảng từ vựng Excel",Filter="Excel (*.xlsx)|*.xlsx",CheckFileExists=true,Multiselect=false,RestoreDirectory=true};
+     if(picker.ShowDialog(this)!=DialogResult.OK){Reply(new {phoExcel="cancel"});return;}
+     if(!Path.GetExtension(picker.FileName).Equals(".xlsx",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException();
+     using var stream=new FileStream(picker.FileName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
+     if(stream.Length>32*1024*1024){Reply(new {phoExcel="error",error="Tệp lớn hơn 32 MB. Hãy dùng kéo thả."});return;}
+     byte[] bytes=new byte[checked((int)stream.Length)];
+     await stream.ReadExactlyAsync(bytes.AsMemory());
+     Reply(new {phoExcel="file",name=Path.GetFileName(picker.FileName),data=Convert.ToBase64String(bytes)});
+    }catch(Exception){Reply(new {phoExcel="error",error="Không đọc được tệp .xlsx. Hãy thử đóng Excel rồi chọn lại."});}
+    finally{selectingExcel=false;}
+   }));
+   return;
+  }
   if(approved&&e.Source.StartsWith(Root,StringComparison.Ordinal)&&core.Source.StartsWith(Root,StringComparison.Ordinal)&&e.WebMessageAsJson.StartsWith("\"phoCN|",StringComparison.Ordinal)){
    try{await Voice(core,e.TryGetWebMessageAsString());}catch(Exception){}return;
   }
