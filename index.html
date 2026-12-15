@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.55"><style id="phoSoft">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.56"><style id="phoSoft">
 #phoArea{display:none}
 @media(max-width:720px){
 body>nav,body>header>h1{display:none!important}
@@ -1508,6 +1508,16 @@ studio.innerHTML=`<style>
 #lsControls button{font-size:20px;min-width:44px;padding:6px}
 #lsControls #lsPlay{background:#64ddd2;color:#072435;width:52px;height:52px}
 #learnStudio:not(.watch){display:none}
+body #academyNav{padding:5px 6px 0;box-sizing:border-box;margin:0 auto 7px;background:#0d2036;border-radius:0 0 16px 16px;border:0}
+#academyNav .acMain,#academyNav .acSub{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#academyNav .acSub{grid-template-columns:repeat(3,minmax(0,1fr))}
+#academyNav button{display:flex;align-items:center;justify-content:center;gap:4px;padding:3px;min-width:0;min-height:46px;margin:0;font:650 clamp(12px,3.65vw,15px)/1.2 system-ui;color:#d0dfef;background:#1b344c;border:1px solid #32546d;box-shadow:none;border-radius:14px!important}
+#academyNav canvas{width:clamp(29px,9vw,44px);height:auto;flex:none}
+#academyNav button[aria-pressed=true]{color:#092d35;background:linear-gradient(135deg,#95efdb,#68d9d1);border-color:#9befdf}
+#academyNav .acSub button{position:relative;background:transparent;border:0;color:#b5cadd;min-height:41px;font-size:clamp(12px,3.5vw,14px)}
+#academyNav .acSub button[aria-current=true]{color:#86f4de}
+#academyNav .acSub button[aria-current=true]:after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:3px;border-radius:5px;background:#76e5d7}
+@media(max-width:310px){#academyNav canvas{display:none}}
 #learnStudio.watch #lsVideo{height:clamp(110px,27dvh,340px)}
 #learnStudio.watch.practice #lsVideo{height:18dvh}
 #learnStudio.watch{display:flex;flex-direction:column;height:max(440px,calc(100dvh - 12px))}
@@ -2681,7 +2691,7 @@ if(i<2&&!units[i][1].children.length){
 panels[k]=(i,t)=>{
 select(i);page.replaceChildren()
 const title=display(i,t)
-box.querySelector('small').textContent=k==='l'?box.querySelector('[aria-current=true]')?.textContent||routes[k][i+1]:routes[k][i+1]
+if(k!=='l')box.querySelector('small').textContent=routes[k][i+1]
 if(d===document)host.scrollTop=0;else d.defaultView.scrollTo(0,0)
 return title
 }
@@ -2692,8 +2702,43 @@ else panels[k](last[k],topics[k])
 
 function build(k,d,host){
 const [title,...labels]=routes[k],box=d.createElement('div')
-const stationIndex=i=>k==='l'&&(i===2||i===3)?1:i
-if(k==='l')Object.assign(labels,{0:'Soạn bài',1:'Bài đọc',4:'Luyện nói',6:'Video',7:'Đọc theo',8:'Chính tả'})
+if(k==='l'){
+ box.className='district'
+ box.id='academyNav'
+ box.innerHTML='<div class="acMain" role="group" aria-label="Hoạt động chính"></div><div class="acSub" role="group" aria-label="Chức năng bài học"></div>'
+ host.prepend(box)
+ const memory=[0,6],groups=[[[0,'Soạn bài'],[1,'Bài đọc'],[4,'Luyện nói']],[[6,'Phụ đề'],[7,'Đọc theo'],[8,'Chính tả']]]
+ const main=box.firstChild,sub=box.lastChild
+ const buttons=['Tạo đoạn văn','Học qua video'].map((name,g)=>{
+  const b=d.createElement('button')
+  b.type='button'
+  b.innerHTML='<canvas width="402" height="345" aria-hidden="true" data-n="'+(g?4:1)+'"></canvas><span>'+name+'</span>'
+  b.onclick=()=>{
+   if(b.getAttribute('aria-pressed')!=='true')visit(k,memory[g])
+   spin(b.firstChild,!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+  main.append(b);spin(b.firstChild,false);return b
+ })
+ let active=-1
+ function selectGroup(i){
+  const g=Number(i>=6),station=i===2||i===3?1:i===5?4:i
+  memory[g]=i===5?4:i
+  if(active!==g){
+   active=g
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===g)))
+   sub.replaceChildren()
+   for(const [index,name] of groups[g]){
+    const b=d.createElement('button')
+    b.type='button';b.textContent=name;b.dataset.station=index
+    b.onclick=()=>{if(b.getAttribute('aria-current')!=='true')visit(k,index)}
+    sub.append(b)
+   }
+  }
+  for(const b of sub.children)b.setAttribute('aria-current',String(+b.dataset.station===station))
+ }
+ pages(k,d,host,box,selectGroup)
+ return
+}
 box.className='district'
 box.innerHTML='<strong>'+title+'<small>Chạm để đến từng trạm</small></strong><div class="laneScroll"><div class="street"><i></i></div></div>'
 host.prepend(box)
@@ -2708,13 +2753,12 @@ lane.scrollLeft=mid-lane.clientWidth/2
 if(window.ResizeObserver)new ResizeObserver(centerStation).observe(lane)
 function select(i){
 requestAnimationFrame(centerStation)
-Array.from(street.querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',String(stationIndex(i)===Number(b.dataset.station))))
+Array.from(street.querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',String(i===Number(b.dataset.station))))
 }
 function jump(i){visit(k,i)}
 labels.forEach((name,i)=>{
-if(k==='l'&&[2,3,5].includes(i))return
 const b=d.createElement('button');b.dataset.station=i
-b.type='button';b.innerHTML='<canvas aria-hidden="true" width="402" height="345" data-n="'+(((k==='l'?street.querySelectorAll('button').length:i)+['v','l','r','s'].indexOf(k))%6)+'"></canvas>'+name
+b.type='button';b.innerHTML='<canvas aria-hidden="true" width="402" height="345" data-n="'+((i+['v','l','r','s'].indexOf(k))%6)+'"></canvas>'+name
 b.onclick=()=>{jump(i);spin(b.firstChild,!matchMedia('(prefers-reduced-motion: reduce)').matches)};street.append(b)
 })
 if(k==='v')street.insertBefore(street.querySelector('[data-station="5"]'),street.querySelector('[data-station="4"]'))
