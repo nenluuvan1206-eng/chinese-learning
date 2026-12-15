@@ -5,23 +5,34 @@ cp pho-192.png work/res/drawable/pho.png
 cp native/{Main.java,Pho.cs} work/
 cd work
 cat >AndroidManifest.xml <<'EOF'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.speaking" android:versionCode="3" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.localcn" android:versionCode="4" android:versionName="1.3">
 <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
 <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.2" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.3" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="vn.phohoangu.preview.Main" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
 EOF
 B=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)
 J=$(ls "$ANDROID_HOME"/platforms/android-[0-9][0-9]/android.jar | sort -V | tail -1)
+mkdir -p assets
+curl -fLsS --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip -o assets/cn.zip
+unzip -tq assets/cn.zip
+curl -fLsS --retry 3 https://repo.maven.apache.org/maven2/com/alphacephei/vosk-android/0.3.47/vosk-android-0.3.47.aar -o v.aar
+curl -fLsS --retry 3 https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.13.0/jna-5.13.0.aar -o j.aar
+for name in v j; do unzip -p "$name.aar" classes.jar > "$name.jar"; unzip -oq "$name.aar" 'jni/*/*.so'; done
+mv jni lib
+ls -l lib/arm64-v8a/
+curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt -o assets/LICENSE.txt
+echo 'Vosk Android 0.3.47 and vosk-model-small-cn-0.22 (Alpha Cephei), JNA 5.13.0 (JNA authors) under Apache 2.0' > assets/NOTICE.txt
 "$B/aapt2" compile --dir res -o res.zip
-"$B/aapt2" link -I "$J" --manifest AndroidManifest.xml -o base.apk res.zip
-javac -source 8 -target 8 -classpath "$J" -d classes Main.java
-"$B/d8" --lib "$J" --min-api 30 --output dex classes/vn/phohoangu/preview/*.class
+"$B/aapt2" link -A assets -I "$J" --manifest AndroidManifest.xml -o base.apk res.zip
+javac -source 8 -target 8 -classpath "$J:v.jar:j.jar" -d classes Main.java
+"$B/d8" --lib "$J" --min-api 30 --output dex v.jar j.jar classes/vn/phohoangu/preview/*.class
 zip -j base.apk dex/classes.dex
+zip -qr base.apk lib
 "$B/zipalign" -f 4 base.apk aligned.apk
 export SIGNPASS=$(openssl rand -hex 24)
 keytool -genkeypair -alias preview -keystore preview.jks -storepass:env SIGNPASS -keypass:env SIGNPASS -keyalg RSA -validity 3650 -dname "CN=Pho Hoa Ngu Preview"
