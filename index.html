@@ -1,4 +1,24 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.51"><style id="phoSoft">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.52"><style id="phoSoft">
+.phoBuddy{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:5px 0;background:radial-gradient(ellipse at 22% 55%,#35798644,transparent 52%)}
+.phoBuddy svg{width:clamp(70px,26%,108px);flex:none;overflow:visible}
+.phoBuddy .phoSay{position:relative;padding:9px 13px;border-radius:17px 17px 17px 4px;background:#d9fff3;color:#14364a;text-align:left;font:600 14px/1.4 system-ui;max-width:265px;overflow-wrap:anywhere}
+.phoBuddy .phoSay span{display:block;width:auto;color:inherit}
+.phoBuddy .phoSay span:first-child{font:750 18px/1.5 system-ui;color:#076357}
+.phoBuddy.win .phoSay{background:#ffebbb}
+.phoBuddy .laugh,.phoBuddy.win .eyes{display:none}
+.phoBuddy.win .laugh{display:block}
+.phoBuddy .bob,.phoBuddy .glint{transform-origin:center;transform-box:fill-box}
+@media(prefers-reduced-motion:no-preference){
+.phoBuddy .bob{animation:phoFloat 2.6s ease-in-out infinite}
+.phoBuddy.win .bob{animation:phoFloat .52s ease-in-out 4}
+.phoBuddy .glint{animation:phoTwinkle 1.6s ease-in-out infinite alternate}}
+@keyframes phoFloat{50%{transform:translateY(-6px) rotate(-6deg)}}
+@keyframes phoTwinkle{to{opacity:.4;transform:scale(.87)}}
+body .empty:not(:empty)::before{content:"🌱  加油！  Bạn làm được mà!";display:block;color:#86e6d6;font:650 15px/1.6 system-ui;margin-bottom:6px}
+body #words .empty:not(:empty)::before{content:"🔎  Thử một từ khác nhé!"}
+body #scResult .phoBuddy svg{width:68px}
+body #scResult .phoBuddy{padding:0 0 6px}
+
 .phoEmpty{width:100%;border:1px solid #356075;background:linear-gradient(125deg,#113846,#152d48);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .phoEmpty b,.phoEmpty span{width:100%;text-align:left}
 .phoEmpty b{color:#98efda;font-size:17px}
@@ -1295,6 +1315,12 @@ const make=(tag,txt,cls='')=>{const el=d.createElement(tag);el.className=cls;el.
 function link(container,label,action){
 const b=make('button',label,'cityLink');b.type='button';b.onclick=action;container.append(b);return b
 }
+function buddy(zh,vi,mood='happy'){
+ const row=make('div','','phoBuddy '+mood)
+ row.innerHTML='<svg aria-hidden="true" viewBox="0 0 112 108" fill="none"><ellipse cx="55" cy="101" rx="26" ry="4" fill="#04192c" opacity=".46"/><g class="bob"><path d="M49 17Q55 -5 62 17M54 78v14m-5 4 5-9 5 9" stroke="#ffce64" stroke-width="5" stroke-linecap="round"/><rect x="37" y="12" width="36" height="71" rx="6" fill="#ffce64"/><path d="M28 55Q8 68 9 48M83 52Q98 55 101 34" stroke="#ffbb6d" stroke-width="7" stroke-linecap="round"/><rect x="16" y="19" width="78" height="57" rx="27" fill="#ec5553"/><rect x="23" y="19" width="64" height="52" rx="25" fill="#ff8050"/><rect x="33" y="19" width="44" height="51" rx="21" fill="#ff9961"/><path d="M30 32q4-6 12-7" stroke="#ffe3ac" stroke-width="4" stroke-linecap="round"/><path d="M35 52h4m32 0h4" stroke="#ea494d" stroke-width="6" stroke-linecap="round"/><g stroke="#35233a" stroke-linecap="round" stroke-width="5"><path class="eyes" d="M42 42v4m25-4v4"/><path class="laugh" d="M37 45q5-9 10 0m15 0q5-9 10 0" stroke-width="3.5"/></g><path d="M48 51q7 2 14 0c-1 14-13 14-14 0" fill="#562339"/><path d="M51 58q4-4 8 0-4 5-8 0" fill="#ff8296"/></g><path class="glint" fill="#ffe285" d="M95 3l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM12 17l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM93 71l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>'
+ const say=make('div','','phoSay'),cn=make('span',zh)
+ cn.lang='zh-CN';say.append(cn,make('span',vi));row.append(say);return row
+}
 const page=make('div','','pageHeading')
 box.after(page)
 let display
@@ -1936,40 +1962,23 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Android 1.4, Windows 1.4 và trình duyệt hỗ trợ đo cao độ và nhịp đọc trên máy. Trình duyệt có thể dùng dịch vụ trực tuyến để nhận chữ. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
 <p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>
 <style>
-#scJourney{background:linear-gradient(120deg,#103644,#162e49);border:1px solid #33606e;border-radius:16px;padding:12px;display:grid;gap:8px;color:#dcf5fa;font:550 14px/1.45 system-ui}
-#scJourney>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-#scJourney b{color:#91ecdb}
-#scJourney progress{width:100%;height:7px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#345169;accent-color:#79ebcf}
-#scJourney progress::-webkit-progress-bar{background:#345169}
-#scJourney progress::-webkit-progress-value{background:linear-gradient(90deg,#53c9bf,#9ff4cc)}
-#scJourney progress:indeterminate{opacity:.6}
-#scJourney #scJump{font:650 13px/1.4 system-ui;background:#204965;color:#b1fff1;padding:8px 12px;min-height:38px;border:1px solid #46828b;width:auto}
-#scJourney #scAdvice{color:#c1d9ea;font-size:13px;flex:1 1 130px}
+#scJourney{padding:2px 0 6px;text-align:center}
+#scJourney small{color:#b5cedf;font:500 12px/1.5 system-ui}
+#scJourney[hidden]{display:none!important}
 </style>
-<section id="scJourney"><div><b id="scCount"></b><span id="scRecent"></span></div>
-<progress id="scProgress" aria-label="Số câu đã chấm trong bài" value="0" max="1"></progress>
-<div><span id="scAdvice"></span><button type="button" id="scJump"></button></div></section>`
+<section id="scJourney"></section>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const attempts=new Map()
 let practiceKey=''
-function journey(){
- const done=attempts.size,lastScore=attempts.get(pos)
- id('scCount').textContent='Đã luyện '+done+' / '+lines.length+' câu'
- id('scRecent').textContent=lastScore?'Lần gần nhất · '+lastScore:''
- const bar=id('scProgress')
- bar.max=lines.length;bar.value=done
- const complete=done===lines.length
- id('scAdvice').textContent=complete?'Bạn đã luyện hết bài! Chọn câu để thử lại.':lastScore?'Tiếp tục với câu chưa luyện nhé.':lines[pos].zh.length>16?'Nghe mẫu rồi ngắt hơi theo từng cụm từ.':'Nghe mẫu rồi thử đọc không nhìn pinyin.'
- let next=-1
- for(let j=1;j<lines.length;j++){
-  const k=(pos+j)%lines.length
-  if(!attempts.has(k)){next=k;break}
- }
- const jump=id('scJump')
- jump.hidden=next<0
- jump.textContent=next<0?'':'Đến câu '+(next+1)+' →'
- jump.onclick=()=>{if(!session&&next>=0)selectLine(next)}
+function journey(listening=false){
+ const area=id('scJourney')
+ area.hidden=!!result.childElementCount&&!listening
+ if(area.hidden)return
+ const phrases=[['加油！','Mình cổ vũ cho bạn đây!'],['慢慢来！','Cứ từ từ, mình chờ bạn mà!'],['你可以的！','Bạn làm được mà!'],['别紧张！','Thả lỏng nào, cùng đọc nhé!'],['再来一次！','Thử thêm một lần nữa nhé!']]
+ const line=listening?['我在听！','Mình đang lắng nghe đây!']:attempts.has(pos)?phrases[4]:phrases[pos%4]
+ area.replaceChildren(buddy(...line))
+ if(attempts.size&&!listening)area.append(make('small','Đã luyện '+attempts.size+' / '+lines.length+' câu'))
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const localCN=navigator.userAgent.includes('PhoLocal/1')
@@ -2147,7 +2156,9 @@ function cheer(total,max){
  const pct=max?100*total/max:0
  const level=pct===100&&max===100?4:pct>=90?3:pct>=75?2:pct>=50?1:0
  const title=['Cứ thử tiếp nhé!','Bạn đang đi đúng hướng!','★ Tốt lắm!','★ Tuyệt vời! ★','🏆 Trọn điểm!'][level]
- const banner=make('div',title,'scCheer'+(level>=3?' gold':''))
+ const banner=make('div','','scCheer'+(level>=3?' gold':''))
+ const praise=['慢慢来！','继续加油！','真棒！','太厉害了！','满分！']
+ banner.append(buddy(praise[level],title,level>=2?'win':'happy'))
  if(level>=2&&!d.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
   const count=[0,0,9,32,72][level]
   for(let n=0;n<count;n++){
@@ -2219,7 +2230,7 @@ function resetAudio(){
  if(url){URL.revokeObjectURL(url);url=''}
 }
 function state(active){
- id('scJump').disabled=active
+ journey(active)
  for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Settings'])id('sc'+key).disabled=active
  id('scStart').hidden=active;id('scStop').hidden=!active
 }
@@ -2235,7 +2246,7 @@ function end(s,abort=false){
  s.stream?.getTracks().forEach(t=>t.stop());state(false)
 }
 function clear(){
- id('scStart').textContent='🎙 Bắt đầu đọc';end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;msg('')
+ id('scStart').textContent='🎙 Bắt đầu đọc';end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;msg('');if(lines[pos])journey()
 }
 function selectLine(i){
  clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
@@ -2699,7 +2710,7 @@ units.forEach((row,j)=>row.forEach(el=>hide(el,j!==i)))
 hide(id('backup'),i<2);if(i>1)page.append(make('b',routes.s[i+1]))
 if(i<2&&!units[i][1].children.length){
  const card=make('div','','phoEmpty')
- card.append(make('b',i?'Lịch sử đang trống':'Bắt đầu sổ từ của bạn'),make('span',i?'Soạn một bài trong Học viện để luyện đọc.':'Thêm từ bạn muốn ôn hoặc tra từ trong Thư viện.','note'))
+ card.append(i?buddy('一起读吧！','Cùng đọc câu đầu tiên nhé!'):buddy('积少成多！','Mỗi ngày một từ, rồi bạn sẽ có cả kho!'))
  link(card,i?'Soạn bài →':'Thêm từ →',()=>i?visit('l',1):visit('v',4))
  link(card,i?'Kho bài':'Tra từ AI',()=>visit('r',i?1:4))
  page.append(card)
