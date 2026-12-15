@@ -5,12 +5,13 @@ cp pho-192.png work/res/drawable/pho.png
 cp native/{Main.java,Pho.cs} work/
 cd work
 cat >AndroidManifest.xml <<'EOF'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.practice" android:versionCode="2" android:versionName="1.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.speaking" android:versionCode="3" android:versionName="1.2">
 <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
 <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.1" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.2" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="vn.phohoangu.preview.Main" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
 EOF
