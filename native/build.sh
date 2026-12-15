@@ -5,13 +5,13 @@ cp pho-192.png work/res/drawable/pho.png
 cp native/{Main.java,Pho.cs} work/
 cd work
 cat >AndroidManifest.xml <<'EOF'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.localcn" android:versionCode="4" android:versionName="1.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.phohoangu.coach" android:versionCode="5" android:versionName="1.4">
 <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
 <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.3" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/pho" android:label="Phố Hoa Ngữ 1.4" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="vn.phohoangu.preview.Main" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
 EOF
@@ -29,6 +29,21 @@ curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt -o assets/LICENSE.txt
 echo 'Vosk Android 0.3.47 and vosk-model-small-cn-0.22 (Alpha Cephei), JNA 5.13.0 (JNA authors) under Apache 2.0' > assets/NOTICE.txt
 "$B/aapt2" compile --dir res -o res.zip
 "$B/aapt2" link -A assets -I "$J" --manifest AndroidManifest.xml -o base.apk res.zip
+sed -n '/^ static class Pitch {/,/^ }$/p' Main.java | sed '1s/static class/class/' > Pitch.java
+cat > CheckPitch.java <<'EOF'
+class CheckPitch{
+ public static void main(String[] args){
+  for(int freq:new int[]{0,90,125,190,255,340}){
+   Pitch p=new Pitch();short[] buf=new short[1600];
+   for(int i=0;i<buf.length;i++)buf[i]=(short)(4500*Math.sin(2*Math.PI*freq*i/16000));
+   p.add(buf,buf.length);int measured=p.hz(0);
+   if(Math.abs(freq-measured)>3)throw new AssertionError(freq+" -> "+measured);
+   System.out.println("Pitch test "+freq+" -> "+measured);
+  }
+ }
+}
+EOF
+javac Pitch.java CheckPitch.java && java CheckPitch
 javac -source 8 -target 8 -classpath "$J:v.jar:j.jar" -d classes Main.java
 "$B/d8" --lib "$J" --min-api 30 --output dex v.jar j.jar classes/vn/phohoangu/preview/*.class
 zip -j base.apk dex/classes.dex
