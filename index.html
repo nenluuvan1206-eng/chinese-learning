@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.44"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.45"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -1849,7 +1849,13 @@ card.innerHTML=`<style>
 #scLive[data-step="speaking"] #scPhase{color:#79ffb0}
 #scLive[data-step="speaking"] #scPhase:before{box-shadow:0 0 0 4px #79ffb02b}
 #scHeard{font-size:18px;color:white;overflow-wrap:anywhere}
-#speakCoach #scText .scGood{color:#89f1cc}
+#speakCoach #scText .scGood{color:#79f4c6}
+#speakCoach #scText .scNextChar{background:#ffe09b;color:#112230;border-radius:5px;box-shadow:0 2px 0 #c39144}
+#speakCoach #scText .scPending{color:#b6ccdc}
+#speakCoach #scText .scMiss{color:#ffd5a1;text-decoration:underline dotted}
+#speakCoach #scText span{transition:color .12s,background-color .12s}
+#speakCoach #scText{line-height:1.55}
+#speakCoach #scResult strong{color:#89f1cc}
 #speakCoach #scMsg{color:#95e5da}
 #speakCoach #scResult{border:1px solid #35516a;border-radius:13px;padding:10px;font:15px/1.65 system-ui;color:#e5efff;overflow-wrap:anywhere}
 #scResult strong{display:block;color:#8bf0db;font:700 21px/1.6 system-ui}
@@ -1875,15 +1881,13 @@ card.innerHTML=`<style>
 #speakCoach #scAlt .scRow{margin:6px 0}
 #speakCoach #scAlt .scRow button{font-size:13px;padding:5px;min-height:36px}
 #speakCoach #scMic{font-size:12px;color:#b2c6d9}
-#speakCoach #scManual{margin:0}
-#speakCoach #scCheck{max-width:90px}
 #speakCoach:has(#scResult:empty):has(#scAudio[hidden]) #scClear{display:none}
 #speakCoach #scAudio{height:38px}
 body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;margin:0;border:none}
 </style>
 <div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
 <div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
-<div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Đọc và chấm</button><button id="scStop" hidden>■ Dừng</button></div>
+<div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Bắt đầu đọc</button><button id="scStop" hidden>■ Dừng</button></div>
 <button hidden id="scSettings">Mở cài đặt</button><p class="scNote" id="scGuide" hidden></p>
 <div id="scLive" hidden><div><span role="status" id="scPhase"></span><span id="scBars" aria-hidden="true"></span><time id="scTime"></time></div><div id="scHeard"></div></div>
 <p id="scMsg" role="status"></p>
@@ -1891,16 +1895,14 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <audio controls id="scAudio" hidden></audio>
 <details id="scAlt"><summary>Thu âm và cách tính điểm</summary>
 <div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
-<div class="scRow"><input id="scManual" lang="zh-CN" autocomplete="off" placeholder="🎙 Bàn phím tiếng Trung" aria-label="Lời đọc từ bàn phím"><button id="scCheck">So khớp</button></div>
 <p class="scNote">Điểm dựa trên chữ máy nghe được, có tính chữ thiếu, thừa và sai. Chưa chấm thanh điệu. Bản thu nghe lại chỉ ở trên máy.</p></details>
-<p id="scMic">Âm thanh có thể được gửi đến dịch vụ nhận dạng. Điểm dựa trên chữ nhận được.</p>`
+<p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const liveAndroid=navigator.userAgent.includes('PhoMicAndroid/3'),androidMic=liveAndroid||navigator.userAgent.includes('PhoMicAndroid/2'),windowsMic=navigator.userAgent.includes('PhoMicWindows/2')
 const androidWeb=/; wv\)/i.test(navigator.userAgent)
 const settingsButton=id('scSettings'),help=id('scGuide')
-const keyboardTip=/Windows/.test(navigator.userAgent)?'Chọn bàn phím tiếng Trung, bấm vào ô nhập rồi nhấn Win + H.':'Chọn bàn phím tiếng Trung, chạm ô nhập rồi nhấn micro trên bàn phím.'
 function guide(){
  help.hidden=false
  help.textContent=androidMic?'Chọn Quyền → Micrô → Cho phép khi dùng ứng dụng. Kiểm tra cả công tắc truy cập micro trên điện thoại.':windowsMic?'Trong Cài đặt Windows, bật quyền truy cập micro cho ứng dụng máy tính.':androidWeb?'Mở Phố Hoa Ngữ bằng Chrome để cấp quyền micro cho trang.':/iPhone|iPad/.test(navigator.userAgent)?'Kiểm tra quyền micro của trình duyệt và quyền micro của trang trong Safari.':'Cho phép micro trong quyền của trình duyệt và quyền của trang Phố Hoa Ngữ, sau đó thử lại.'
@@ -1922,7 +1924,9 @@ function phase(s,k,t){
  if(session!==s)return
  const labels={opening:'Đang mở mic…',listening:'Đang nghe · Mời bạn đọc',speaking:'Bạn đang nói',processing:'Đang nhận dạng…',external:'Đọc trong cửa sổ Android',record:'Đang thu âm'}
  if(live.dataset.step!==k){live.dataset.step=k;id('scPhase').textContent=labels[k]}
- if(t)id('scHeard').textContent=t
+ if(k==='speaking'&&!t&&s.finish){clearTimeout(s.finish);s.finish=null}
+ if(t){id('scHeard').textContent=t;karaoke(s,t)}
+ if(k==='processing'&&!s.finish)s.finish=setTimeout(()=>{if(session===s&&s.last){end(s,true);compare(s.last);msg('Điểm tạm tính theo phần máy đã nghe.')}},3500)
  if(!s.clock&&['listening','speaking','record'].includes(k)){
  const start=Date.now();id('scTime').textContent='0s'
  s.clock=setInterval(()=>id('scTime').textContent=Math.floor((Date.now()-start)/1000)+'s',500)
@@ -1943,7 +1947,31 @@ window.addEventListener('phoNativeMic',e=>{
  if(r.state==='result'){end(s);compare(r.text);return}
  fail(s,r.state)
 })
-function compare(spoken,manual=false){
+function karaoke(s,spoken=''){
+ if(session!==s||spoken===s.last)return
+ s.last=spoken
+ const raw=Array.from(lines[pos].zh),skip=c=>/[\p{P}\p{Z}\s]/u.test(c)
+ const x=raw.filter(c=>!skip(c)),y=Array.from(spoken.normalize('NFKC')).filter(c=>!skip(c))
+ if(!x.length||x.length>500||y.length>500)return
+ const a=Array.from({length:x.length+1},(_,i)=>Array.from({length:y.length+1},(_,j)=>i+j))
+ for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)a[i][j]=Math.min(a[i-1][j]+1,a[i][j-1]+1,a[i-1][j-1]+Number(x[i-1]!==y[j-1]))
+ let j=y.length,i=Math.min(x.length,j)
+ for(let n=0;n<=x.length;n++)if(a[n][j]<a[i][j])i=n
+ const next=i,matched=new Set()
+ while(i&&j){
+ if(x[i-1]===y[j-1]){matched.add(--i);j--}
+ else if(a[i][j]===a[i-1][j-1]+1){i--;j--}
+ else if(a[i][j]===a[i-1][j]+1)i--
+ else j--
+ }
+ let n=0
+ id('scText').replaceChildren(...raw.map(c=>{
+ if(skip(c))return d.createTextNode(c)
+ const k=n++
+ return make('span',c,matched.has(k)?'scGood':k===next?'scNextChar':k<next?'scMiss':'scPending')
+ }))
+}
+function compare(spoken){
  const clean=t=>Array.from(t.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
  const x=clean(lines[pos].zh),y=clean(spoken)
  if(!y.length||!x.length){msg('Chưa nghe được lời đọc. Hãy thử lại.');return}
@@ -1959,32 +1987,32 @@ function compare(spoken,manual=false){
  else if(i&&cost===table[i-1][j]+1){diff.unshift('Thiếu '+x[--i]);parts.unshift(make('mark',x[i]))}
  else diff.unshift('Thừa '+y[--j])
  }
- result.replaceChildren(make('strong',(manual?'Văn bản':'Lời đọc')+' khớp '+score+'/100'))
+ result.replaceChildren(make('strong',score+'/100 · Độ khớp lời đọc'))
  if(diff.length){
  id('scText').replaceChildren(...parts)
- result.append(make('div',(manual?'Đã nhập · ':'Máy nghe · ')+spoken),make('div',diff.join(' · ')))
+ result.append(make('div','Máy nghe · '+spoken),make('div',diff.join(' · ')))
  }else id('scText').replaceChildren(make('span',lines[pos].zh,'scGood'))
  msg('')
- if(manual)id('scAlt').open=false
+ id('scStart').textContent='🎙 Đọc lại'
 }
 function resetAudio(){
  audio.pause();audio.hidden=true;audio.removeAttribute('src')
  if(url){URL.revokeObjectURL(url);url=''}
 }
 function state(active){
- for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Check','Manual','Settings'])id('sc'+key).disabled=active
+ for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Settings'])id('sc'+key).disabled=active
  id('scStart').hidden=active;id('scStop').hidden=!active
 }
 function end(s,abort=false){
  if(!s||s!==session)return
- session=null;clearTimeout(s.timer);clearInterval(s.clock);live.hidden=true
+ session=null;clearTimeout(s.timer);clearTimeout(s.finish);clearInterval(s.clock);live.hidden=true
  if(abort&&liveAndroid&&s.native)window.location.href='phomic://cancel?id='+s.native
  if(s.ctx)s.ctx.close().catch(()=>{})
  if(abort){try{s.sr?.abort()}catch{}try{if(s.rec?.state==='recording')s.rec.stop()}catch{}}
  s.stream?.getTracks().forEach(t=>t.stop());state(false)
 }
 function clear(){
- end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;id('scManual').value='';msg('')
+ id('scStart').textContent='🎙 Bắt đầu đọc';end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;msg('')
 }
 function selectLine(i){
  clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
@@ -1996,21 +2024,16 @@ pick.onchange=()=>selectLine(+pick.value)
 id('scPrev').onclick=()=>selectLine(pos-1)
 id('scNext').onclick=()=>selectLine(pos+1)
 id('scClear').onclick=clear
-id('scCheck').onclick=()=>compare(id('scManual').value,true)
 id('scListen').onclick=()=>{audio.pause();win.readQueue([lines[pos]],'zh',+id('speed').value,id('voice').value,msg)}
 audio.onplay=()=>id('stop').click()
 function fail(s,err){
  if(session!==s)return
  end(s,true)
- const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Thử micro bàn phím hoặc thu để nghe lại.',unsupported:'Trình duyệt chưa hỗ trợ nhận dạng. Dùng micro bàn phím hoặc thu để nghe lại.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
- msg(issues[err]||'Chưa nhận được lời đọc. Thử lại hoặc dùng micro bàn phím.')
+ if(s.last&&['no-speech','timeout'].includes(err)){compare(s.last);msg('Điểm tạm tính theo phần máy đã nghe.');return}
+ id('scText').textContent=lines[pos].zh
+ const issues={language:'Máy chưa hỗ trợ tiếng Trung phổ thông. Hãy bật tiếng Trung trong dịch vụ nhận dạng giọng nói Android.',cancelled:'Đã dừng mic khi rời ứng dụng.','not-allowed':'Micro bị từ chối. Cho phép micro trong cài đặt ứng dụng và quyền của trang web.','service-not-allowed':'Thiết bị chặn dịch vụ nhận dạng. Thử mở bằng Chrome.','audio-capture':'Không mở được micro. Kiểm tra quyền hoặc đóng ứng dụng đang dùng micro.','no-speech':'Chưa nghe rõ. Hãy thử lại gần micro hơn.',network:'Không kết nối được dịch vụ nhận dạng. Kiểm tra mạng rồi đọc lại.',unsupported:'Máy chưa có dịch vụ nhận dạng phù hợp. Thử mở bài bằng Chrome hoặc dùng Phố Hoa Ngữ 1.2.',timeout:'Đã hết thời gian chờ micro. Hãy thử lại.',record:'Máy chưa hỗ trợ thu âm trong app. Thử mở bằng Chrome.'}
+ msg(issues[err]||'Chưa nhận được lời đọc. Hãy đọc lại.')
  if(['not-allowed','audio-capture','record','service-not-allowed','timeout'].includes(err))guide()
- if(['unsupported','network','service-not-allowed'].includes(err)){
- id('scAlt').open=true
- msg((err==='network'?'Dịch vụ nhận dạng chưa kết nối. ':'Không có dịch vụ nhận dạng phù hợp. ')+keyboardTip)
- if(androidWeb&&!androidMic)msg('Bản này cần dùng mic bàn phím. '+keyboardTip+' Đọc xong, bấm So khớp.')
- if(/Android/i.test(navigator.userAgent))id('scManual').focus()
- }
 }
 function begin(){
  id('stop').click();audio.pause();result.replaceChildren();id('scText').textContent=lines[pos].zh;id('scAlt').open=false
@@ -2025,6 +2048,7 @@ function begin(){
 id('scStart').onclick=async()=>{
  if(session)return
  const s=begin()
+ karaoke(s)
  if(androidMic){if(!liveAndroid)phase(s,'external');return nativeMic(s,'speak')}
  if(!SR||androidWeb)return fail(s,'unsupported')
  try{
@@ -2091,7 +2115,7 @@ id('scStop').onclick=()=>{
  if(liveAndroid&&s.native&&['listening','speaking'].includes(live.dataset.step)){
  window.location.href='phomic://stop?id='+s.native;phase(s,'processing');return
  }
- if(!s.sr){end(s,true);msg('Đã hủy.');return}
+ if(!s.sr){end(s,true);id('scText').textContent=lines[pos].zh;msg('Đã hủy.');return}
  msg('Đang chờ kết quả…')
  try{s.sr.stop()}catch{fail(s,'no-speech')}
 }
