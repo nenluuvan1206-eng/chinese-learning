@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.49"><style>body :is(.muted,.sub,.note,.small,.read-help,.read-status,.hint,.help,.tip,small,[data-hint]),body #speakCoach :is(#scMic,#scMsg,.scNote,.scTip,summary),body :is(input,textarea)::placeholder{
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.50"><style id="phoSoft">body :is(.muted,.sub,.note,.small,.read-help,.read-status,.hint,.help,.tip,small,[data-hint]),body #speakCoach :is(#scMic,#scMsg,.scNote,.scTip,summary),body :is(input,textarea)::placeholder{
 font-family:"Be Vietnam Pro","Nunito Sans",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif!important;font-weight:550!important;letter-spacing:.012em!important;line-height:1.55!important}
 body #speakCoach :is(#scMic,.scNote){color:#bdd8e9!important;font-size:13px!important}
 body :is(input,textarea)::placeholder{color:currentColor;opacity:.72}
@@ -8,7 +8,19 @@ body #speakCoach #scMic{border-inline-start:3px solid #72dfcf;padding-inline-sta
 #speakCoach #scResult .scCheer strong{font-size:15px;color:#f4fbff}
 .scCheer i{position:absolute;top:-12px;pointer-events:none;z-index:-1;animation:phoRain 1.45s ease-in both}
 @keyframes phoRain{to{transform:translate(var(--dx),165px) rotate(480deg);opacity:.25}}
-@media(prefers-reduced-motion:reduce){.scCheer i{display:none}}</style><script>
+@media(prefers-reduced-motion:reduce){.scCheer i{display:none}} 
+:is(button,input[type=button],input[type=submit],a[role=button],.cityLink,.topicGo):not([class*="round"],[class*="circle"],[class*="avatar"],[class*="tile"],[class*="card"],[class*="Card"]){
+border-radius:1.12em!important;box-shadow:inset 0 1px 0 #ffffff26,inset 0 -2px 3px #00182e24,0 3px 7px #00112229;
+font-family:"Be Vietnam Pro","Nunito Sans",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif!important;
+transition:scale .14s ease-out,filter .18s ease,background-color .2s ease,border-color .2s ease;
+-webkit-tap-highlight-color:transparent}
+:is(button,input[type=button],input[type=submit],a[role=button],.cityLink,.topicGo):focus-visible{outline:3px solid #ffda8c!important;outline-offset:2px}
+@media(hover:hover){button:enabled:hover,.cityLink:hover,.topicGo:hover{filter:brightness(1.12)}}
+button:enabled:active,.cityLink:active,.topicGo:active,input[type=submit]:active,input[type=button]:active{scale:.96;filter:brightness(.94)}
+@media(prefers-reduced-motion:reduce){button,.cityLink,.topicGo,input[type=button],input[type=submit]{transition:none!important;scale:none!important}}
+#speakCoach button#scStart{background:linear-gradient(145deg,#9cf4df,#62d9cb)!important}
+#speakCoach :is(button#scListen,button#scPrev,button#scNext){background:linear-gradient(145deg,#3479bd,#215994)!important;color:white!important}
+</style><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -803,17 +815,7 @@ v:['Phố từ vựng','Chủ đề','Thẻ nhớ','Trắc nghiệm','Danh sách
 l:['Học viện ngôn ngữ','Chọn từ','Viết bài','Pinyin','Nghĩa Việt','Luyện nói','','Phụ đề','Shadowing','Chính tả'],
 r:['Thư viện thành phố','Video','Kho bài','Nhập bài','Đọc bài','Tra từ AI','Hỏi AI'],
 s:['Nhà lưu trữ','Sổ từ','Lịch sử','Sao lưu','Khôi phục']}
-function style(d,extra=''){const el=d.createElement('style');el.textContent=theme+extra+`body :is(.muted,.sub,.note,.small,.read-help,.read-status,.hint,.help,.tip,small,[data-hint]),body #speakCoach :is(#scMic,#scMsg,.scNote,.scTip,summary),body :is(input,textarea)::placeholder{
-font-family:"Be Vietnam Pro","Nunito Sans",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif!important;font-weight:550!important;letter-spacing:.012em!important;line-height:1.55!important}
-body #speakCoach :is(#scMic,.scNote){color:#bdd8e9!important;font-size:13px!important}
-body :is(input,textarea)::placeholder{color:currentColor;opacity:.72}
-body #speakCoach #scMic{border-inline-start:3px solid #72dfcf;padding-inline-start:9px}
-#speakCoach .scCheer{position:relative;overflow:hidden;isolation:isolate;text-align:center;padding:12px 6px;border-radius:12px;background:linear-gradient(120deg,#12354b,#104740);color:#90f5df;font:750 16px/1.4 system-ui}
-#speakCoach .scCheer.gold{background:radial-gradient(ellipse at top,#614622,#173350 78%);color:#ffdb89;box-shadow:inset 0 0 0 1px #efbe6466}
-#speakCoach #scResult .scCheer strong{font-size:15px;color:#f4fbff}
-.scCheer i{position:absolute;top:-12px;pointer-events:none;z-index:-1;animation:phoRain 1.45s ease-in both}
-@keyframes phoRain{to{transform:translate(var(--dx),165px) rotate(480deg);opacity:.25}}
-@media(prefers-reduced-motion:reduce){.scCheer i{display:none}}`;d.head.append(el)}
+function style(d,extra=''){const el=d.createElement('style');el.textContent=theme+extra+document.getElementById('phoSoft').textContent;d.head.append(el)}
 style(document,`
 html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;height:100dvh}
@@ -922,6 +924,7 @@ const root=document.createElement('div')
 dlg.append(root)
 const ui=root.attachShadow({mode:'open'})
 ui.innerHTML=`<style>
+${document.getElementById("phoSoft").textContent}
 *{box-sizing:border-box}main{height:100dvh;min-height:340px;background:radial-gradient(#b5dcff75 1px,transparent 1.4px) 0 0/61px 73px,linear-gradient(155deg,#101634,#242055 60%,#084459);display:flex;flex-direction:column;gap:9px;padding:0 14px max(14px,env(safe-area-inset-bottom));text-align:center;color:white;font:16px system-ui}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
 button,input{border:1px solid #ffffff40;background:#243763;color:white;border-radius:14px;padding:11px;font:bold 16px system-ui;cursor:pointer}
@@ -3121,6 +3124,7 @@ if(window.phoPickerActive?.open)return
 const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
 document.body.append(host)
 root.innerHTML=`<style>
+${document.getElementById("phoSoft").textContent}
 *{box-sizing:border-box}
 dialog{width:min(440px,94vw);max-width:94vw;max-height:calc(100dvh - max(54px,var(--pho-status-top,0px)) - max(26px,env(safe-area-inset-bottom)));padding:16px;margin:auto;border:1px solid #46718d;border-radius:24px;background:linear-gradient(145deg,#173654,#0b1b32 62%);color:#f6faff;font:15px system-ui;box-shadow:0 20px 65px #020617aa;overflow:auto}
 dialog[open]{display:flex;flex-direction:column;gap:12px}
