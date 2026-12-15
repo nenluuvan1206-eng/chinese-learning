@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.54"><style id="phoSoft">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.55"><style id="phoSoft">
 #phoArea{display:none}
 @media(max-width:720px){
 body>nav,body>header>h1{display:none!important}
@@ -1479,10 +1479,15 @@ return (single?single+' · ':'')+routes.v[i+1]
 }
 }else if(k==='l'){
 hide(one('header'),true)
-hide(box,true)
 hide(page,true)
 const studio=make('div','','');studio.id='learnStudio'
 page.after(studio)
+const sizeAcademy=()=>{
+ const h=box.offsetHeight
+ if(h)studio.style.setProperty('--academy-height',(h+16)+'px')
+}
+if(window.ResizeObserver)new ResizeObserver(sizeAcademy).observe(box)
+sizeAcademy()
 studio.innerHTML=`<style>
 #learnStudio{max-width:860px;margin:0 auto;color:#edf7ff;background:#0b151e;border-radius:16px;overflow:hidden}
 #learnStudio [hidden]{display:none!important}
@@ -1491,9 +1496,8 @@ studio.innerHTML=`<style>
 #lsScreen{position:relative;background:#030a10}
 #lsVideo{display:block;width:100%;height:clamp(136px,32dvh,370px);object-fit:contain}
 #lsCaption{position:absolute;pointer-events:none;bottom:23%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;background:#030b14ce;padding:5px 10px;border-radius:10px;text-align:center;font:600 18px/1.6 system-ui}
-#lsTitle,#lsTabs,#lsControls{display:flex;align-items:center;gap:7px;padding:8px;overflow-x:auto;scrollbar-width:none}
+#lsTitle,#lsControls{display:flex;align-items:center;gap:7px;padding:8px;overflow-x:auto;scrollbar-width:none}
 #lsTitle b{flex:1;font-size:15px;line-height:1.3}
-#lsTabs{border-bottom:1px solid #283842;padding-top:6px}
 #lsRows{overflow:auto;overscroll-behavior:contain;min-height:0;padding:6px;flex:1;scroll-padding:5px}
 #lsRows button{display:grid;grid-template-columns:48px 1fr;width:100%;border:1px solid transparent;background:none;white-space:normal;text-align:left;padding:10px 7px;border-radius:13px;font:500 21px/1.7 system-ui}
 #lsRows button[aria-current=true]{background:#172f38;border-color:#37686c;box-shadow:inset 3px 0 #56d9cd;color:white}
@@ -1503,7 +1507,7 @@ studio.innerHTML=`<style>
 #lsControls{justify-content:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom));flex:none}
 #lsControls button{font-size:20px;min-width:44px;padding:6px}
 #lsControls #lsPlay{background:#64ddd2;color:#072435;width:52px;height:52px}
-#learnStudio:not(.watch){position:sticky;top:0;z-index:10}
+#learnStudio:not(.watch){display:none}
 #learnStudio.watch #lsVideo{height:clamp(110px,27dvh,340px)}
 #learnStudio.watch.practice #lsVideo{height:18dvh}
 #learnStudio.watch{display:flex;flex-direction:column;height:max(440px,calc(100dvh - 12px))}
@@ -1512,7 +1516,7 @@ studio.innerHTML=`<style>
 #lsTask input{margin:5px 0;width:100%;font-size:16px}
 #learnStudio.practice #lsVideo{height:20dvh}
 #learnStudio.practice #lsCaption{display:none}
-#learnStudio.watch{height:calc(100dvh - 10px);min-height:390px;background:#0b1c2d;overflow:auto}
+#learnStudio.watch{height:calc(100dvh - var(--academy-height,125px));min-height:0;background:#0b1c2d;overflow:auto}
 #learnStudio.watch #lsVideo{height:clamp(104px,29dvh,320px);object-fit:contain;background:#02080d}
 #learnStudio.practice #lsVideo{height:clamp(88px,22dvh,260px)}
 #learnStudio #lsTitle,#learnStudio #lsFilters,#learnStudio #lsControls{display:flex;align-items:center;gap:5px;padding:6px 9px;overflow:visible}
@@ -1542,17 +1546,12 @@ studio.innerHTML=`<style>
 #learnStudio.practice #lsRows button{font-size:15px;padding:6px 10px}
 #learnStudio #lsCaption{bottom:26%;background:#051425c9;line-height:1.4}
 
-#learnStudio #lsTabs{display:grid;padding:0 5px;gap:0;background:#0d2036;border-bottom:1px solid #2a465b}
-#learnStudio #lsTabs button{position:relative;font-size:clamp(12px,3.55vw,15px);font-weight:550;min-width:0;min-height:44px;padding:6px 1px;border:none;border-radius:0!important;box-shadow:none;background:transparent;color:#c0d1e3;white-space:normal;line-height:1.2}
-#learnStudio #lsTabs button[aria-pressed=true]{color:#84f3df;font-weight:750;background:linear-gradient(transparent,#62e5d014)}
-#learnStudio #lsTabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:3px;background:#74e6d5;border-radius:4px}
-#learnStudio #lsTabs button[data-switch]{color:#ffdb94}
 
 @media(max-height:550px){#learnStudio.watch #lsVideo{height:100px}#learnStudio.watch #lsControls{padding-block:4px}#learnStudio.watch #lsTitle{padding-block:2px}#learnStudio.watch #lsFilters{padding-block:3px}}
 </style>
 <div id="lsTitle"><select id="lsPick" aria-label="Chọn video"><option value="rain">Bạn dưới mưa</option><option value="moon">Mầm xanh trên Mặt Trăng</option></select><select id="lsRate" aria-label="Tốc độ video"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
 <div id="lsScreen"><video controls playsinline preload="metadata" id="lsVideo"></video><div id="lsCaption"></div></div>
-<div id="lsTabs"></div><div id="lsFilters"><button id="lsPy" aria-pressed="true">Pinyin</button><button id="lsVi" aria-pressed="true">Nghĩa Việt</button><button id="lsCap" aria-pressed="true">Chữ trên video</button><span id="lsCount"></span></div><div id="lsTask" hidden></div><div id="lsRows"></div>
+<div id="lsFilters"><button id="lsPy" aria-pressed="true">Pinyin</button><button id="lsVi" aria-pressed="true">Nghĩa Việt</button><button id="lsCap" aria-pressed="true">Chữ trên video</button><span id="lsCount"></span></div><div id="lsTask" hidden></div><div id="lsRows"></div>
 <div id="lsControls"><button aria-label="Câu trước">❮</button><button aria-label="Nghe lại">↻</button><button id="lsPlay" aria-label="Phát">▶ Phát</button><button aria-label="Câu sau">❯</button></div>`
 const cuts={
 rain:[[0,'雨中的朋友','Bạn dưới mưa'],[4,'你也在躲雨吗？','Cậu cũng đang trú mưa à?'],[7,'嗯，我忘了带伞。','Ừ, tớ quên mang ô.'],[10,'那我们一起跳过水坑吧！','Vậy cùng nhảy qua vũng nước nào!'],[16,'你们俩，快过来！','Hai đứa ơi, mau lại đây!'],[20,'这把雨伞很大，','Chiếc ô này rộng lắm,'],[23,'够我们三个人用。','đủ che cho cả ba.'],[25,'那天，他们三个一起回家了。','Hôm ấy, cả ba cùng về nhà.']],
@@ -1561,7 +1560,7 @@ moon:[[0,'月亮上也能种花吗？','Trên Mặt Trăng cũng trồng hoa đ�
 const sounds={
 rain:['yǔ zhōng de péng you','nǐ yě zài duǒ yǔ ma','èn wǒ wàng le dài sǎn','nà wǒ men yì qǐ tiào guò shuǐ kēng ba','nǐ men liǎ kuài guò lái','zhè bǎ yǔ sǎn hěn dà','gòu wǒ men sān ge rén yòng','nà tiān tā men sān ge yì qǐ huí jiā le'],
 moon:['yuè liang shàng yě néng zhòng huā ma','shì shi kàn ba','wǒ dài lái le yì kē zhǒng zi','wǒ yǒu yì dī shuǐ','kuài kàn fā yá le','tā zhǎng de zhēn kuài','wa huā kāi le','zhè shì wǒ men de xiǎo huā yuán']}
-const player=id('lsVideo'),rows=id('lsRows'),tabs=id('lsTabs'),task=id('lsTask'),caption=id('lsCaption')
+const player=id('lsVideo'),rows=id('lsRows'),task=id('lsTask'),caption=id('lsCaption')
 let boundary=false
 let film='rain',line=0,mode=6
 function ruby(el,i){
@@ -1634,37 +1633,19 @@ player.onerror=()=>{caption.textContent='Không tải được video. Hãy kiể
 const keys=Array.from(id('lsControls').children)
 keys[0].onclick=()=>seek(line-1);keys[1].onclick=()=>seek(line);keys[2].onclick=()=>player.paused?player.play().catch(()=>{}):player.pause();keys[3].onclick=()=>seek((line+1)%cuts[film].length)
 id('lsControls').prepend(id('lsRate'))
-const lastMode=[0,6],answers=new Map()
+const answers=new Map()
 let previous=-1
-tabs.setAttribute('role','group')
-tabs.setAttribute('aria-label','Chọn hoạt động trong Học viện')
 function showStudio(i){
  const group=Number(i>=6)
  if(previous===8&&task.querySelector('input'))answers.set(film+line,task.querySelector('input').value)
  if(previous>=0&&previous<6&&group){id('stop').click();if(!id('stopRecognize').disabled)id('stopRecognize').click()}
  mode=i;boundary=false;player.pause()
- lastMode[group]=i
+ sizeAcademy()
 
  studio.classList.toggle('watch',i>=6);studio.classList.toggle('practice',i===8)
  for(const n of ['lsScreen','lsTitle','lsRows','lsControls'])id(n).hidden=i<6
  task.hidden=i<7
  id('lsFilters').hidden=i<6||i===8
- const order=group?[6,7,8,-1]:[0,1,4,-1]
- tabs.style.gridTemplateColumns=group?'1fr 1.22fr 1fr 1fr':'1fr 1fr 1.15fr .82fr'
- tabs.replaceChildren()
- for(const j of order){
- const b=make('button',j===-1?(group?'‹ Bài học':'Video ›'):j===0?'Soạn bài':j===1?'Bài đọc':routes.l[j+1])
- b.type='button'
- if(j===-1){
-  b.dataset.switch='1'
-  b.setAttribute('aria-label',group?'Quay lại bài học':'Học qua video')
-  b.onclick=()=>visit('l',lastMode[1-group])
- }else{
-  b.setAttribute('aria-pressed',String(i===j||(j===1&&(i===2||i===3))))
-  b.onclick=()=>visit('l',j)
- }
- tabs.append(b)
- }
  previous=i
  if(group){if(!player.hasAttribute('src'))loadFilm();else renderFilm()
  if(i===8)task.querySelector('input').value=answers.get(film+line)||''}
@@ -2700,7 +2681,7 @@ if(i<2&&!units[i][1].children.length){
 panels[k]=(i,t)=>{
 select(i);page.replaceChildren()
 const title=display(i,t)
-box.querySelector('small').textContent=routes[k][i+1]
+box.querySelector('small').textContent=k==='l'?box.querySelector('[aria-current=true]')?.textContent||routes[k][i+1]:routes[k][i+1]
 if(d===document)host.scrollTop=0;else d.defaultView.scrollTo(0,0)
 return title
 }
@@ -2711,6 +2692,8 @@ else panels[k](last[k],topics[k])
 
 function build(k,d,host){
 const [title,...labels]=routes[k],box=d.createElement('div')
+const stationIndex=i=>k==='l'&&(i===2||i===3)?1:i
+if(k==='l')Object.assign(labels,{0:'Soạn bài',1:'Bài đọc',4:'Luyện nói',6:'Video',7:'Đọc theo',8:'Chính tả'})
 box.className='district'
 box.innerHTML='<strong>'+title+'<small>Chạm để đến từng trạm</small></strong><div class="laneScroll"><div class="street"><i></i></div></div>'
 host.prepend(box)
@@ -2725,13 +2708,13 @@ lane.scrollLeft=mid-lane.clientWidth/2
 if(window.ResizeObserver)new ResizeObserver(centerStation).observe(lane)
 function select(i){
 requestAnimationFrame(centerStation)
-Array.from(street.querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',String(i===Number(b.dataset.station))))
+Array.from(street.querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',String(stationIndex(i)===Number(b.dataset.station))))
 }
 function jump(i){visit(k,i)}
 labels.forEach((name,i)=>{
-if(k==='l'&&i===5)return
+if(k==='l'&&[2,3,5].includes(i))return
 const b=d.createElement('button');b.dataset.station=i
-b.type='button';b.innerHTML='<canvas aria-hidden="true" width="402" height="345" data-n="'+((i+['v','l','r','s'].indexOf(k))%6)+'"></canvas>'+name
+b.type='button';b.innerHTML='<canvas aria-hidden="true" width="402" height="345" data-n="'+(((k==='l'?street.querySelectorAll('button').length:i)+['v','l','r','s'].indexOf(k))%6)+'"></canvas>'+name
 b.onclick=()=>{jump(i);spin(b.firstChild,!matchMedia('(prefers-reduced-motion: reduce)').matches)};street.append(b)
 })
 if(k==='v')street.insertBefore(street.querySelector('[data-station="5"]'),street.querySelector('[data-station="4"]'))
