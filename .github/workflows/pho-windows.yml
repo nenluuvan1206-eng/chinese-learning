@@ -1,0 +1,63 @@
+name: Pho Hoa Ngu Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native/Pho.cs', '.github/workflows/pho-windows.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p dist work/res/drawable work/assets
+          cp pho-192.png work/res/drawable/pho.png
+          cp native/Pho.cs work/
+          cd work
+          curl -fLsS --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip -o assets/cn.zip
+          curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt -o assets/LICENSE.txt
+          python3 - <<'PY'
+          import struct
+          p=open('res/drawable/pho.png','rb').read()
+          w,h=struct.unpack('>II',p[16:24])
+          open('pho.ico','wb').write(struct.pack('<HHHBBBBHHII',0,1,1,w%256,h%256,0,0,1,32,len(p),22)+p)
+          PY
+          cat >PhoHoaNgu.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+          <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
+          <UseWindowsForms>true</UseWindowsForms><EnableWindowsTargeting>true</EnableWindowsTargeting>
+          <ApplicationIcon>pho.ico</ApplicationIcon><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+          <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract><PublishSingleFile>true</PublishSingleFile><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+          </PropertyGroup>
+          <ItemGroup>
+          <EmbeddedResource Include="assets/cn.zip" LogicalName="pho.cn.zip" />
+          <EmbeddedResource Include="assets/NOTICE.txt" LogicalName="pho.NOTICE.txt" />
+          <EmbeddedResource Include="assets/LICENSE.txt" LogicalName="pho.LICENSE.txt" />
+          <PackageReference Include="Vosk" Version="0.3.38"/>
+          <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
+          </Project>
+          EOF
+          dotnet restore -r win-x64
+          mkdir -p voice-native
+          cp ~/.nuget/packages/vosk/0.3.38/build/lib/win-x64/*.dll voice-native/
+          sed -i '/<ItemGroup>/a <Content Include="voice-native/*.dll" Link="%(Filename)%(Extension)" CopyToPublishDirectory="Always" ExcludeFromSingleFile="false" />' PhoHoaNgu.csproj
+          dotnet publish -c Release -r win-x64 --self-contained true -o publish
+          for dll in libgcc_s_seh-1.dll libwinpthread-1.dll libstdc++-6.dll libvosk.dll; do
+           grep -aFq "$dll" publish/PhoHoaNgu.exe || { echo "Missing $dll";exit 1; }
+          done
+          cp publish/PhoHoaNgu.exe ../dist/
+          cd ../dist
+          file *.exe
+          sha256sum *.exe | tee SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoHoaNgu-Windows-1.5
+          path: dist/
+          if-no-files-found: error
