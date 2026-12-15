@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.52"><style id="phoSoft">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.53"><style id="phoSoft">
 .phoBuddy{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:5px 0;background:radial-gradient(ellipse at 22% 55%,#35798644,transparent 52%)}
 .phoBuddy svg{width:clamp(70px,26%,108px);flex:none;overflow:visible}
 .phoBuddy .phoSay{position:relative;padding:9px 13px;border-radius:17px 17px 17px 4px;background:#d9fff3;color:#14364a;text-align:left;font:600 14px/1.4 system-ui;max-width:265px;overflow-wrap:anywhere}
@@ -1945,40 +1945,44 @@ card.innerHTML=`<style>
 #speakCoach #scAlt .scRow{margin:6px 0}
 #speakCoach #scAlt .scRow button{font-size:13px;padding:5px;min-height:36px}
 #speakCoach #scMic{font-size:12px;color:#b2c6d9}
-#speakCoach:has(#scResult:empty):has(#scAudio[hidden]) #scClear{display:none}
+#speakCoach:has(#scResult:empty) #scClear{display:none}
 #speakCoach #scAudio{height:38px}
 body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;margin:0;border:none}
 </style>
 <div class="scRow"><button id="scPrev" aria-label="Câu trước">❮</button><select id="scPick" aria-label="Chọn câu luyện nói"></select><button id="scNext" aria-label="Câu sau">❯</button></div>
 <div class="scBox"><div id="scText"></div><div id="scPy"></div><div id="scVi"></div></div>
 <div class="scRow"><button id="scListen">▶ Nghe mẫu</button><button id="scStart">🎙 Bắt đầu đọc</button><button id="scStop" hidden>■ Dừng</button></div>
+<div id="scJourney"><span>🏮 加油！ Bạn làm được mà! 🐼</span></div>
 <button hidden id="scSettings">Mở cài đặt</button><p class="scNote" id="scGuide" hidden></p>
 <div id="scLive" hidden><div><span role="status" id="scPhase"></span><span id="scBars" aria-hidden="true"></span><time id="scTime"></time></div><div id="scHeard"></div></div>
 <p id="scMsg" role="status"></p>
 <div id="scResult" aria-live="polite"></div>
-<audio controls id="scAudio" hidden></audio>
-<details id="scAlt"><summary>Thu âm và cách tính điểm</summary>
-<div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
+
+<details id="scAlt"><summary>Cách tính điểm</summary>
+<div class="scRow"><button id="scClear">Xóa kết quả</button></div>
 <p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Android 1.4, Windows 1.4 và trình duyệt hỗ trợ đo cao độ và nhịp đọc trên máy. Trình duyệt có thể dùng dịch vụ trực tuyến để nhận chữ. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
 <p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>
 <style>
-#scJourney{padding:2px 0 6px;text-align:center}
-#scJourney small{color:#b5cedf;font:500 12px/1.5 system-ui}
-#scJourney[hidden]{display:none!important}
-</style>
-<section id="scJourney"></section>`
-const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
-let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
-const attempts=new Map()
-let practiceKey=''
+#speakCoach #scJourney:not([hidden]){display:block!important;min-width:0;background:linear-gradient(125deg,#183f59,#123549 64%,#1b4650);border-radius:20px;border:1px solid #386074;overflow:hidden;padding:5px 7px}
+#scJourney .phoBuddy{gap:5px;display:flex;align-items:center;width:100%}
+#scJourney .phoBuddy svg{width:26%;max-width:100px;flex:none}
+#scJourney .phoSay{flex:1;min-width:0;padding:8px 9px}
+#scJourney .scPal{font-size:clamp(26px,9vw,44px);align-self:flex-end;line-height:1.25;filter:drop-shadow(0 3px 3px #091931)}
+@media(max-width:325px){#scJourney .scPal{display:none}}
+</style></section>`
+const pick=id('scPick'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
+let lines=[],pos=0,session=null,showing=false,fromSample=false,origin=''
 function journey(listening=false){
  const area=id('scJourney')
  area.hidden=!!result.childElementCount&&!listening
  if(area.hidden)return
- const phrases=[['加油！','Mình cổ vũ cho bạn đây!'],['慢慢来！','Cứ từ từ, mình chờ bạn mà!'],['你可以的！','Bạn làm được mà!'],['别紧张！','Thả lỏng nào, cùng đọc nhé!'],['再来一次！','Thử thêm một lần nữa nhé!']]
- const line=listening?['我在听！','Mình đang lắng nghe đây!']:attempts.has(pos)?phrases[4]:phrases[pos%4]
- area.replaceChildren(buddy(...line))
- if(attempts.size&&!listening)area.append(make('small','Đã luyện '+attempts.size+' / '+lines.length+' câu'))
+ const phrases=[['加油！','Bạn làm được mà!'],['慢慢来！','Cứ từ từ, mình chờ bạn!'],['大声说吧！','Tự tin nói lên nào!'],['别紧张！','Thả lỏng vai, hít sâu nào!']]
+ const line=listening?['我在听！','Mình đang nghe đây!']:phrases[pos%phrases.length]
+ const pal=buddy(...line)
+ const icon=make('span',listening?'🎧':['🐼','🐯','🐰','🦊'][pos%4],'scPal')
+ icon.setAttribute('aria-hidden','true')
+ pal.append(icon)
+ area.replaceChildren(pal)
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const localCN=navigator.userAgent.includes('PhoLocal/1')
@@ -2180,7 +2184,7 @@ function showScores(x,y,pairs,score,features){
  const banner=cheer(total,max)
  banner.append(make('strong',headline))
  result.replaceChildren(banner)
- attempts.set(pos,total+'/'+max);journey()
+ journey()
  const grid=make('div','','scGrid')
  for(const row of rows){
   const cell=make('div','','scCriterion')
@@ -2220,18 +2224,14 @@ function compare(spoken,features){
  try{showScores(x,y,pairs,score,features)}catch{result.replaceChildren(make('strong',score+'/100 · Độ khớp nội dung'))}
  if(diff.length){
  id('scText').replaceChildren(...parts)
- result.append(make('div','Máy nghe · '+spoken),make('div',diff.join(' · ')))
+ result.append(make('div',diff.join(' · ')))
  }else id('scText').replaceChildren(make('span',lines[pos].zh,'scGood'))
  msg('')
  id('scStart').textContent='🎙 Đọc lại'
 }
-function resetAudio(){
- audio.pause();audio.hidden=true;audio.removeAttribute('src')
- if(url){URL.revokeObjectURL(url);url=''}
-}
 function state(active){
  journey(active)
- for(const key of ['Pick','Prev','Next','Listen','Clear','Rec','Settings'])id('sc'+key).disabled=active
+ for(const key of ['Pick','Prev','Next','Listen','Clear','Settings'])id('sc'+key).disabled=active
  id('scStart').hidden=active;id('scStop').hidden=!active
 }
 function end(s,abort=false){
@@ -2242,11 +2242,11 @@ function end(s,abort=false){
  if(s.processor){s.processor.disconnect();if(s.processor.port)s.processor.port.close();else s.processor.onaudioprocess=null}
  s.samples=null
  if(s.ctx)s.ctx.close().catch(()=>{})
- if(abort){try{s.sr?.abort()}catch{}try{if(s.rec?.state==='recording')s.rec.stop()}catch{}}
+ if(abort){try{s.sr?.abort()}catch{}}
  s.stream?.getTracks().forEach(t=>t.stop());state(false)
 }
 function clear(){
- id('scStart').textContent='🎙 Bắt đầu đọc';end(session,true);resetAudio();result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;msg('');if(lines[pos])journey()
+ id('scStart').textContent='🎙 Bắt đầu đọc';end(session,true);result.replaceChildren();if(lines[pos])id('scText').textContent=lines[pos].zh;msg('');if(lines[pos])journey()
 }
 function selectLine(i){
  clear();id('stop').click();pos=(i+lines.length)%lines.length;pick.value=String(pos)
@@ -2259,8 +2259,8 @@ pick.onchange=()=>selectLine(+pick.value)
 id('scPrev').onclick=()=>selectLine(pos-1)
 id('scNext').onclick=()=>selectLine(pos+1)
 id('scClear').onclick=clear
-id('scListen').onclick=()=>{audio.pause();win.readQueue([lines[pos]],'zh',+id('speed').value,id('voice').value,msg)}
-audio.onplay=()=>id('stop').click()
+id('scListen').onclick=()=>{win.readQueue([lines[pos]],'zh',+id('speed').value,id('voice').value,msg)}
+
 function fail(s,err){
  if(session!==s)return
  end(s,true)
@@ -2271,7 +2271,7 @@ function fail(s,err){
  if(['not-allowed','audio-capture','record','service-not-allowed','timeout'].includes(err))guide()
 }
 function begin(){
- id('stop').click();audio.pause();result.replaceChildren();id('scText').textContent=lines[pos].zh;id('scAlt').open=false
+ id('stop').click();result.replaceChildren();id('scText').textContent=lines[pos].zh;id('scAlt').open=false
  const s=session={}
  help.hidden=true;settingsButton.hidden=true;state(true);msg('')
  live.hidden=false;bars.hidden=true;id('scTime').textContent='';id('scHeard').textContent=''
@@ -2452,44 +2452,9 @@ id('scStart').onclick=async()=>{
  sr.start()
  }catch(e){fail(s,['NotAllowedError','SecurityError'].includes(e.name)?'not-allowed':/NotReadable|NotFound/.test(e.name)?'audio-capture':'unsupported')}
 }
-id('scRec').onclick=async()=>{
- if(session)return
- const s=begin()
- resetAudio()
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail(s,'record')
- try{
- const stream=await navigator.mediaDevices.getUserMedia({audio:true})
- if(session!==s){stream.getTracks().forEach(t=>t.stop());return}
- s.stream=stream
- const rec=s.rec=new MediaRecorder(stream),chunks=[]
- rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
- rec.onerror=()=>fail(s,'record')
- rec.onstop=()=>{
- if(session!==s)return
- end(s)
- if(!chunks.length){msg('Không có âm thanh. Hãy thu lại.');return}
- url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||chunks[0].type}))
- audio.src=url;audio.hidden=false;msg('Bấm phát để nghe lại. Bản thu này không được chấm điểm.')
- }
- rec.start();phase(s,'record');msg('Bấm Dừng để nghe lại · Tối đa 30 giây.')
- try{
- const ctx=s.ctx=new AudioContext(),meter=ctx.createAnalyser()
- meter.fftSize=1024;ctx.createMediaStreamSource(stream).connect(meter)
- const samples=new Float32Array(meter.fftSize)
- function readLevel(){
- if(session!==s)return
- meter.getFloatTimeDomainData(samples)
- sound(s,6*Math.sqrt(samples.reduce((a,b)=>a+b*b,0)/samples.length))
- requestAnimationFrame(readLevel)
- }
- readLevel()
- }catch{}
- clearTimeout(s.timer);s.timer=setTimeout(()=>{if(session===s&&rec.state==='recording')rec.stop()},30000)
- }catch(e){fail(s,e.name==='NotAllowedError'?'not-allowed':'audio-capture')}
-}
 id('scStop').onclick=()=>{
  const s=session;if(!s)return
- if(s.rec?.state==='recording'){s.rec.stop();return}
+
  if(s.pc&&s.ready&&!s.done)return stopPC(s)
  if(liveAndroid&&s.native&&['listening','speaking'].includes(live.dataset.step)){
  window.location.href='phomic://stop?id='+s.native;phase(s,'processing');return
@@ -2513,8 +2478,6 @@ return i=>{
  const tones=['Míngtiān wǒ děi qù xuéxiào cānjiā jiāzhǎnghuì.','Wǒ xiǎng xiàng zǔzhǎng qǐng bàn tiān jià.','Zǔzhǎng wèn wǒ xiàwǔ jǐ diǎn néng huílái.','Wǒ shuō liǎng diǎn yǐqián yídìng néng dào.']
  lines=trial.lessons[0].rows.map(([zh,vi],j)=>({zh,vi,py:tones[j]}))
 }
- const key=JSON.stringify([fromSample,lines.map(row=>row.zh)])
- if(practiceKey!==key){attempts.clear();practiceKey=key}
  pick.replaceChildren(...lines.map((_,j)=>{const opt=make('option',(fromSample?'Mẫu · ':'')+'Câu '+(j+1)+' / '+lines.length);opt.value=String(j);return opt}))
  selectLine(fromSample?0:Math.min(lessonLine,lines.length-1))
 }
