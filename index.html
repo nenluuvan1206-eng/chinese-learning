@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.46"><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="pho-release" content="2026.12.15.47"><script>
 if(location.hash.startsWith('#phoEX=')){
  window.phoPending=location.hash.slice(7)
  window.history.replaceState(null,'','#/v/the-nho')
@@ -1855,6 +1855,16 @@ card.innerHTML=`<style>
 #speakCoach #scText .scMiss{color:#ffd5a1;text-decoration:underline dotted}
 #speakCoach #scText span{transition:color .12s,background-color .12s}
 #speakCoach #scText{line-height:1.55}
+#scResult .scGrid{display:grid;gap:5px;margin:7px 0}
+#scResult .scCriterion{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;font-size:13px}
+#scResult .scCriterion b{color:#94eddb;font-variant-numeric:tabular-nums}
+#scResult .scTrack{grid-column:1/-1;border-radius:4px;background:#294659;height:4px;overflow:hidden}
+#scResult .scFill{display:block;height:100%;background:#74e2cb}
+#scResult .scSkip{color:#b3c2d6}
+#scResult .scSkip .scTrack{display:none}
+#scResult .scTip{color:#ffda9b;margin:5px 0}
+#scResult details{margin:5px 0;background:transparent;padding:0;border:0}
+#scResult summary{cursor:pointer}
 #speakCoach #scResult strong{color:#89f1cc}
 #speakCoach #scMsg{color:#95e5da}
 #speakCoach #scResult{border:1px solid #35516a;border-radius:13px;padding:10px;font:15px/1.65 system-ui;color:#e5efff;overflow-wrap:anywhere}
@@ -1895,13 +1905,14 @@ body .panel:has(#speakCoach:not(.offPage))>.section:has(#speakCoach){padding:0;m
 <audio controls id="scAudio" hidden></audio>
 <details id="scAlt"><summary>Thu âm và cách tính điểm</summary>
 <div class="scRow"><button id="scRec">Thu để nghe lại</button><button id="scClear">Xóa kết quả</button></div>
-<p class="scNote">Điểm dựa trên chữ máy nghe được, có tính chữ thiếu, thừa và sai. Chưa chấm thanh điệu. Bản thu nghe lại chỉ ở trên máy.</p></details>
+<p class="scNote">Điểm luyện tập ước tính. Pinyin dựa trên chữ máy nhận dạng. Bản Android 1.4 đo cao độ và nhịp đọc ngay trên máy. Ranh giới âm tiết trong một từ được chia đều. Ngữ điệu chỉ xét xu hướng hạ giọng ở câu kể đủ dài. Dấu — nghĩa là tiêu chí không tính vào tổng điểm.</p></details>
 <p id="scMic">Ngừng nói để tự chấm. Âm thanh có thể được gửi đến dịch vụ nhận dạng.</p>`
 const pick=id('scPick'),audio=id('scAudio'),result=id('scResult'),msg=t=>id('scMsg').textContent=t
 let lines=[],pos=0,session=null,url='',showing=false,fromSample=false,origin=''
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition
 const localCN=navigator.userAgent.includes('PhoLocal/1')
-if(localCN)id('scMic').textContent='Tiếng Trung · Nhận giọng nói trên máy · Ngừng nói để tự chấm'
+if(navigator.userAgent.includes('PhoScore/1'))id('scMic').textContent='Chấm trên máy · Ngừng nói để xem điểm'
+else if(localCN)id('scMic').textContent='Tiếng Trung · Nhận giọng nói trên máy · Ngừng nói để tự chấm'
 const liveAndroid=navigator.userAgent.includes('PhoMicAndroid/3'),androidMic=liveAndroid||navigator.userAgent.includes('PhoMicAndroid/2'),windowsMic=navigator.userAgent.includes('PhoMicWindows/2')
 const androidWeb=/; wv\)/i.test(navigator.userAgent)
 const settingsButton=id('scSettings'),help=id('scGuide')
@@ -1942,11 +1953,12 @@ function nativeMic(s,kind){
 window.addEventListener('phoNativeMic',e=>{
  const s=session,r=e.detail
  if(!s?.native||s.native!==r?.token)return
+ if(r.state==='features'){try{s.features=JSON.parse(r.text)}catch{}return}
  if(r.state==='level'){if(live.dataset.step!=='processing')sound(s,(Number(r.text)+2)/12);return}
  if(r.state==='partial')return phase(s,'speaking',r.text)
  if(['loading','opening','listening','speaking','processing','external'].includes(r.state))return phase(s,r.state)
  if(r.state==='ready')return nativeMic(s,'speak')
- if(r.state==='result'){end(s);compare(r.text);return}
+ if(r.state==='result'){end(s);compare(r.text,s.features);return}
  fail(s,r.state)
 })
 function karaoke(s,spoken=''){
@@ -1973,7 +1985,128 @@ function karaoke(s,spoken=''){
  return make('span',c,matched.has(k)?'scGood':k===next?'scNextChar':k<next?'scMiss':'scPending')
  }))
 }
-function compare(spoken){
+function assess(x,y,pairs,score,features){
+ const limit=n=>Math.max(0,Math.min(1,n))
+ const mean=a=>a.reduce((v,w)=>v+w,0)/a.length
+ const median=a=>{const z=a.slice().sort((u,v)=>u-v);return z[Math.floor(z.length/2)]}
+ const py=chars=>{
+  const lib=win.pinyinPro||window.pinyinPro
+  if(!lib||!chars.every(c=>/^\p{Script=Han}$/u.test(c)))return null
+  const raw=lib.pinyin(chars.join(''),{type:'array',toneType:'symbol'})
+  if(!Array.isArray(raw)||raw.length!==chars.length)return null
+  const a=raw.map(v=>{
+   const n=v.toLowerCase().normalize('NFD')
+   const t=['\u0304','\u0301','\u030c','\u0300'].findIndex(mark=>n.includes(mark))+1
+   const base=n.replace(/[\u0304\u0301\u030c\u0300]/g,'').normalize('NFC')
+   return {base,t,v}
+  })
+  if(a.some(o=>!/^[a-züê]+$/.test(o.base)))return null
+  for(let i=0;i<a.length-1;i++)if(a[i].t===3&&a[i+1].t===3)a[i].t=2
+  return a
+ }
+ const rows=[],tips=[]
+ const add=(title,max,value,note)=>rows.push({title,max,points:Number.isFinite(value)?Math.round(max*limit(value)):null,note})
+ const ref=py(x),heard=py(y)
+ let sounds=0
+ if(ref&&heard){
+  for(const [i,j] of pairs){
+   const left=ref[i].base,right=heard[j].base
+   if(left===right){sounds++;continue}
+   const split=v=>v.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcswy]?)(.*)$/)
+   const a=split(left),b=split(right)
+   sounds+=.5*Number(a[1]!==''&&a[1]===b[1])+.5*Number(a[2]===b[2])
+   if(!tips.length)tips.push('Đọc lại '+x[i]+' ('+ref[i].v+'). Máy nghe thành '+heard[j].v+'.')
+  }
+ }
+ add('Khớp âm Pinyin',30,ref&&heard?sounds/Math.max(x.length,y.length):null,'Ước tính từ chữ nhận dạng')
+ const words=features?.words, hz=features?.hz
+ const spans=[],pauses=[]
+ let previous=null,str=''
+ if(Array.isArray(words))for(const w of words){
+  const chars=Array.from(String(w.word||'').replace(/\s/g,''))
+  if(!chars.length||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.end<=w.start)continue
+  if(previous!==null)pauses.push(Math.max(0,w.start-previous))
+  previous=w.end;str+=chars.join('')
+  const len=(w.end-w.start)/chars.length
+  chars.forEach((c,k)=>spans.push([w.start+k*len,w.start+(k+1)*len]))
+ }
+ const aligned=str===y.join('')&&spans.length===y.length
+ const clipped=features?.clip>.02
+ if(clipped)tips.push('Âm thanh bị vỡ. Đặt điện thoại xa miệng hơn một chút.')
+ const tones=[],pitch=[],weak=[]
+ let possible=0
+ if(ref&&heard&&aligned&&Array.isArray(hz)&&!clipped){
+  for(const [i,j] of pairs){
+   const tone=ref[i].t
+   if(!tone||ref[i].base!==heard[j].base)continue
+   possible++
+   const [lo,hi]=spans[j]
+   if(hi-lo<.11)continue
+   const v=hz.slice(Math.max(0,Math.ceil((lo-.025)*50)),Math.max(0,Math.ceil((hi-.025)*50))).filter(h=>h>=70&&h<=450).map(h=>12*Math.log2(h/100))
+   if(v.length<4)continue
+   const center=median(v),z=v.filter(n=>Math.abs(n-center)<8)
+   if(z.length<4||z.length<v.length*.7)continue
+   const q=Math.max(1,Math.floor(z.length/3)),a=mean(z.slice(0,q)),b=mean(z.slice(q,-q)),c=mean(z.slice(-q))
+   const rise=c-a
+   let t=tone===1?1-Math.max(0,Math.max(a,b,c)-Math.min(a,b,c)-1.5)/4:
+    tone===2?(c-Math.min(a,b)+.5)/3.5:
+    tone===4?(.5+Math.max(a,b)-c)/4.5:
+    Math.min(a-b,c-b)/2+.3
+   if(tone===3&&i<x.length-1)t=Math.max(t,(a-c+.4)/3)
+   tones.push(limit(t));pitch.push({i,center,tone})
+   if(t<.5)weak.push(x[i]+' · thanh '+tone)
+  }
+ }
+ const enough=tones.length>=Math.max(1,Math.ceil(possible*.6),Math.ceil(x.length*.35))
+ add('Thanh điệu',25,enough?mean(tones):null,tones.length?'Đo được '+tones.length+'/'+x.length+' âm tiết':'Cần tín hiệu cao độ rõ')
+ if(enough&&weak.length)tips.push('Thử luyện lại '+weak.slice(0,2).join(', ')+'.')
+ add('Nội dung',20,score/100,'Tính cả chữ thiếu, thừa và sai')
+ const duration=aligned?spans[spans.length-1][1]-spans[0][0]:0
+ const rate=y.length/duration
+ const gap=pauses.reduce((n,p)=>n+Math.max(0,p-.4),0)
+ const flow=duration>.3&&y.length>=3&&pauses.length&&!clipped&&y.length>=x.length*.5
+ add('Độ trôi chảy',15,flow?1-gap*2/duration-Math.max(0,1.6-rate)*.25-Math.max(0,rate-6)*.12:null,flow?rate.toFixed(1)+' âm tiết/giây':'Cần một cụm từ dài hơn')
+ if(flow&&gap>.3)tips.push('Thử đọc liền mạch hơn giữa các từ.')
+ // Compare pitch register for the same lexical tone in both halves.
+ const changes=[]
+ for(const tone of [1,2,3,4]){
+  const group=pitch.filter(p=>p.tone===tone)
+  const front=group.filter(p=>p.i<x.length/2),back=group.filter(p=>p.i>=x.length/2)
+  if(front.length&&back.length)changes.push(median(back.map(p=>p.center))-median(front.map(p=>p.center)))
+ }
+ const statement=/[。.]$/.test(lines[pos].zh.trim())&&!/[，,；;：:]/.test(lines[pos].zh)
+ const contour=statement&&enough&&pitch.length>=5&&changes.length>=2
+ const shift=contour?mean(changes):0
+ const spread=contour?Math.max(...pitch.map(p=>p.center))-Math.min(...pitch.map(p=>p.center)):0
+ add('Ngữ điệu',10,contour?Math.min(1-Math.max(0,shift+.4,-6-shift)/5,.45+spread/4):null,contour?'Xu hướng hạ giọng câu kể':'Cần câu kể có đủ âm cùng thanh')
+ return {rows,tips}
+}
+function showScores(x,y,pairs,score,features){
+ const {rows,tips}=assess(x,y,pairs,score,features)
+ const active=rows.filter(r=>r.points!==null)
+ const total=active.reduce((n,r)=>n+r.points,0),max=active.reduce((n,r)=>n+r.max,0)
+ const headline=max===100?total+'/100 · Điểm ước tính':total+'/'+max+' · '+active.length+'/5 tiêu chí'
+ result.replaceChildren(make('strong',headline))
+ const grid=make('div','','scGrid')
+ for(const row of rows){
+  const cell=make('div','','scCriterion')
+  const value=row.points===null?'—':row.points+'/'+row.max
+  cell.append(make('span',row.title),make('b',value))
+  const track=make('div','','scTrack'),fill=make('span','','scFill')
+  fill.style.width=(100*(row.points||0)/row.max)+'%'
+  track.append(fill);cell.append(track)
+  if(row.points===null)cell.classList.add('scSkip')
+  grid.append(cell)
+ }
+ result.append(grid)
+ if(max<100)result.append(make('div',features?'— Chưa đủ dữ liệu, không trừ điểm.':'— Đo giọng trực tiếp cần bản Android 1.4 và kết quả cuối.','scNote'))
+ for(const tip of tips.slice(0,2))result.append(make('div',tip,'scTip'))
+ const details=make('details','')
+ details.append(make('summary','Căn cứ chấm điểm'))
+ for(const r of rows)details.append(make('div',r.title+' · '+r.note,'scNote'))
+ result.append(details)
+}
+function compare(spoken,features){
  const clean=t=>Array.from(t.normalize('NFKC').replace(/[\p{P}\p{Z}\s]/gu,''))
  const x=clean(lines[pos].zh),y=clean(spoken)
  if(!y.length||!x.length){msg('Chưa nghe được lời đọc. Hãy thử lại.');return}
@@ -1981,15 +2114,15 @@ function compare(spoken){
  const table=Array.from({length:x.length+1},(_,i)=>Array.from({length:y.length+1},(_,j)=>i+j))
  for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)table[i][j]=Math.min(table[i-1][j]+1,table[i][j-1]+1,table[i-1][j-1]+Number(x[i-1]!==y[j-1]))
  let i=x.length,j=y.length
- const score=Math.round(100*(1-table[i][j]/Math.max(i,j))),diff=[],parts=[]
+ const score=Math.round(100*(1-table[i][j]/Math.max(i,j))),diff=[],parts=[],pairs=[]
  while(i||j){
  const cost=table[i][j]
- if(i&&j&&x[i-1]===y[j-1]){parts.unshift(make('span',x[--i],'scGood'));j--;continue}
- if(i&&j&&cost===table[i-1][j-1]+1){diff.unshift(y[--j]+' → '+x[--i]);parts.unshift(make('mark',x[i]))}
+ if(i&&j&&x[i-1]===y[j-1]){pairs.unshift([i-1,j-1]);parts.unshift(make('span',x[--i],'scGood'));j--;continue}
+ if(i&&j&&cost===table[i-1][j-1]+1){pairs.unshift([i-1,j-1]);diff.unshift(y[--j]+' → '+x[--i]);parts.unshift(make('mark',x[i]))}
  else if(i&&cost===table[i-1][j]+1){diff.unshift('Thiếu '+x[--i]);parts.unshift(make('mark',x[i]))}
  else diff.unshift('Thừa '+y[--j])
  }
- result.replaceChildren(make('strong',score+'/100 · Độ khớp lời đọc'))
+ try{showScores(x,y,pairs,score,features)}catch{result.replaceChildren(make('strong',score+'/100 · Độ khớp nội dung'))}
  if(diff.length){
  id('scText').replaceChildren(...parts)
  result.append(make('div','Máy nghe · '+spoken),make('div',diff.join(' · ')))
